@@ -40,7 +40,10 @@ type QuranPageMetadata = {
   pages: Record<string, QuranPageEntry[]>;
 };
 const QURAN_PAGES = quranPages as QuranPageMetadata;
-const MUSHAF_MIN_FONT_SIZE = 14;
+const MUSHAF_MIN_FONT_SIZE = 16;
+const MUSHAF_MAX_FONT_SIZE = 24;
+const MUSHAF_REFERENCE_CHARACTERS = 2200;
+const MUSHAF_REFERENCE_FONT_SIZE = 19;
 const MUSHAF_LINE_HEIGHT_RATIO = 1.45;
 const MUSHAF_PAGE_NUMBERS = Array.from({ length: QURAN_PAGES.pageCount }, (_, index) => index + 1);
 const getMushafKey = (page: number) => `quran-page-${page}`;
@@ -241,11 +244,21 @@ const MushafPageView = React.memo(function MushafPageView({
   onVersePress,
 }: MushafPageViewProps) {
   const colors = useColors();
+  const pageCharacterCount = entries.reduce(
+    (total, entry) => total + (QURAN_VERSES[String(entry.surah)]?.[entry.ayah - 1]?.length ?? 0),
+    0,
+  );
+  const densityFontSize = Math.round(
+    MUSHAF_REFERENCE_FONT_SIZE * Math.sqrt(MUSHAF_REFERENCE_CHARACTERS / Math.max(pageCharacterCount, 1)),
+  );
   const fontSize = page === 1
     ? Math.max(22, Math.min(28, preferredTextSize + 4))
     : page === 2
       ? Math.max(18, Math.min(22, preferredTextSize - 2))
-      : Math.max(MUSHAF_MIN_FONT_SIZE, Math.min(16, preferredTextSize - 8));
+      : Math.max(
+        MUSHAF_MIN_FONT_SIZE,
+        Math.min(MUSHAF_MAX_FONT_SIZE, preferredTextSize + 2, densityFontSize),
+      );
   const lineHeight = Math.round(fontSize * MUSHAF_LINE_HEIGHT_RATIO);
   const segments = useMemo(() => {
     const result: QuranPageEntry[][] = [];
