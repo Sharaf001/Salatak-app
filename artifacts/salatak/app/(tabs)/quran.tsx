@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   Alert,
   Share,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -39,6 +40,10 @@ type QuranPageMetadata = {
   pages: Record<string, QuranPageEntry[]>;
 };
 const QURAN_PAGES = quranPages as QuranPageMetadata;
+const MUSHAF_MIN_FONT_SIZE = 14;
+const MUSHAF_LINE_HEIGHT_RATIO = 1.45;
+const MUSHAF_PAGE_NUMBERS = Array.from({ length: QURAN_PAGES.pageCount }, (_, index) => index + 1);
+const getMushafKey = (page: number) => `quran-page-${page}`;
 const PLACEHOLDER_READER_VERSES = [
   'تعذر تحميل نص هذه السورة. تحقق من ملف بيانات القرآن.',
 ];
@@ -225,7 +230,7 @@ type MushafPageViewProps = {
   onVersePress: (surahNumber: number, ayahNumber: number, verse: string) => void;
 };
 
-function MushafPageView({
+const MushafPageView = React.memo(function MushafPageView({
   page,
   entries,
   pageCount,
@@ -236,16 +241,12 @@ function MushafPageView({
   onVersePress,
 }: MushafPageViewProps) {
   const colors = useColors();
-  const [fontSize, setFontSize] = useState(preferredTextSize);
-  const [availableHeight, setAvailableHeight] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
-  const fitRef = useRef({
-    lower: 16,
-    upper: 32,
-    bestFontSize: preferredTextSize,
-    bestDifference: Number.POSITIVE_INFINITY,
-    done: false,
-  });
+  const fontSize = page === 1
+    ? Math.max(22, Math.min(28, preferredTextSize + 4))
+    : page === 2
+      ? Math.max(18, Math.min(22, preferredTextSize - 2))
+      : Math.max(MUSHAF_MIN_FONT_SIZE, Math.min(16, preferredTextSize - 8));
+  const lineHeight = Math.round(fontSize * MUSHAF_LINE_HEIGHT_RATIO);
   const segments = useMemo(() => {
     const result: QuranPageEntry[][] = [];
     entries.forEach((entry) => {
@@ -256,46 +257,13 @@ function MushafPageView({
     return result;
   }, [entries]);
 
-  useEffect(() => {
-    setFontSize(preferredTextSize);
-    fitRef.current = {
-      lower: 16,
-      upper: 32,
-      bestFontSize: preferredTextSize,
-      bestDifference: Number.POSITIVE_INFINITY,
-      done: false,
-    };
-  }, [page, width, height, preferredTextSize]);
-
-  useEffect(() => {
-    const fit = fitRef.current;
-    if (fit.done || availableHeight <= 0 || contentHeight <= 0) return;
-
-    const difference = contentHeight - availableHeight;
-    const absoluteDifference = Math.abs(difference);
-    if (absoluteDifference < fit.bestDifference) {
-      fit.bestDifference = absoluteDifference;
-      fit.bestFontSize = fontSize;
-    }
-    if (absoluteDifference <= 8) {
-      fit.done = true;
-      return;
-    }
-
-    if (difference > 0) fit.upper = Math.min(fit.upper, fontSize);
-    else fit.lower = Math.max(fit.lower, fontSize);
-
-    if (fit.upper - fit.lower < 0.5 || fontSize <= 16 || fontSize >= 32) {
-      fit.done = true;
-      setFontSize(fit.bestFontSize);
-      return;
-    }
-
-    const nextFontSize = (fit.lower + fit.upper) / 2;
-    if (Math.abs(nextFontSize - fontSize) >= 0.25) setFontSize(nextFontSize);
-  }, [availableHeight, contentHeight, fontSize]);
-
   const juz = entries[0]?.juz ?? 1;
+  const nextPageFirstEntry = page < pageCount
+    ? QURAN_PAGES.pages[String(page + 1)]?.[0]
+    : undefined;
+  const nextSurah = nextPageFirstEntry?.ayah === 1
+    ? surahs.find((surah) => Number(surah.id.replace('surah-', '')) === nextPageFirstEntry.surah)
+    : undefined;
   return (
     <View
       style={[
@@ -304,7 +272,7 @@ function MushafPageView({
           width: width - 24,
           height,
           marginHorizontal: 12,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: '#F4F1E5',
           borderWidth: 0,
         },
       ]}
@@ -313,11 +281,8 @@ function MushafPageView({
         <Text style={[styles.mushafMetaText, { color: colors.gold }]}>الجزء {toArabicDigits(juz)}</Text>
         <Text style={[styles.mushafMetaText, { color: colors.deepMuted }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(pageCount)}</Text>
       </View>
-      <View
-        style={styles.mushafTextArea}
-        onLayout={(event) => setAvailableHeight(event.nativeEvent.layout.height)}
-      >
-        <View onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}>
+      <View style={styles.mushafTextArea}>
+        <View style={page === 1 ? styles.mushafOpeningContent : undefined}>
           {segments.map((segment, segmentIndex) => {
             const surahNumber = segment[0].surah;
             const surah = surahs.find((item) => Number(item.id.replace('surah-', '')) === surahNumber);
@@ -335,14 +300,17 @@ function MushafPageView({
                 <Text
                   style={[
                     styles.mushafText,
-                    { color: '#000000', fontSize, lineHeight: Math.round(fontSize * 1.68) },
+                    page === 1 ? styles.mushafOpeningText : undefined,
+                    {
+                      color: '#000000',
+                      fontSize,
+                      lineHeight,
+                    },
                   ]}
                 >
                   {segment.map((entry, verseIndex) => {
                     let verse = QURAN_VERSES[String(surahNumber)]?.[entry.ayah - 1] ?? '';
-                    if (entry.ayah === 1 && surahNumber === 1) {
-                      verse = `${BASMALA_TEXT} ${verse}`;
-                    } else if (entry.ayah === 1 && surahNumber !== 9) {
+                    if (entry.ayah === 1 && surahNumber !== 9 && surahNumber !== 1) {
                       verse = stripBasmalaPrefix(verse);
                     }
                     return (
@@ -362,9 +330,14 @@ function MushafPageView({
           })}
         </View>
       </View>
+      {nextSurah ? (
+        <View style={styles.mushafSurahFooter}>
+          <Text style={styles.mushafSurahFooterText}>سورة {nextSurah.name}</Text>
+        </View>
+      ) : null}
     </View>
   );
-}
+});
 
 export default function QuranScreen() {
   const colors = useColors();
@@ -374,11 +347,21 @@ export default function QuranScreen() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [readerHeight, setReaderHeight] = useState(0);
   const readerListRef = useRef<FlatList<number>>(null);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const onReaderLayout = useCallback((event: LayoutChangeEvent) => {
+    setReaderHeight(event.nativeEvent.layout.height);
+  }, []);
   const saveVerseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setLastReadVerseRef = useRef(setLastReadVerse);
   setLastReadVerseRef.current = setLastReadVerse;
+  const setLastReadSurahRef = useRef(setLastReadSurah);
+  setLastReadSurahRef.current = setLastReadSurah;
+  const isBookmarkedRef = useRef(isBookmarked);
+  isBookmarkedRef.current = isBookmarked;
+  const toggleBookmarkRef = useRef(toggleBookmark);
+  toggleBookmarkRef.current = toggleBookmark;
   const { data } = useSurahs();
   const surahs = useMemo(() => {
     const items = Array.isArray(data) && data.length > 0
@@ -400,6 +383,8 @@ export default function QuranScreen() {
       normalizedVerses: surah.readerVerses.map((text) => normalizeArabicForSearch(text).toLowerCase()),
     }));
   }, [data]);
+  const surahsRef = useRef(surahs);
+  surahsRef.current = surahs;
   const filtered = useMemo(
     () => {
       const needle = normalizeArabicForSearch(query.trim()).toLowerCase();
@@ -462,11 +447,11 @@ export default function QuranScreen() {
       const entries = QURAN_PAGES.pages[String(pageNumber)] ?? [];
       const firstEntry = entries[0];
       if (firstEntry) {
-        setLastReadSurah(`surah-${firstEntry.surah}`);
+        setLastReadSurahRef.current(`surah-${firstEntry.surah}`);
         setLastReadVerseRef.current(firstEntry.ayah - 1);
       }
     }, 250);
-  }, [setLastReadSurah]);
+  }, []);
   useEffect(() => () => {
     if (saveVerseTimeoutRef.current) clearTimeout(saveVerseTimeoutRef.current);
   }, []);
@@ -521,20 +506,48 @@ export default function QuranScreen() {
     setCurrentPage(target);
     readerListRef.current?.scrollToIndex({ index: target - 1, animated: true });
   };
-  const openVerseActions = (surahNumber: number, ayahNumber: number, verse: string) => {
+  const openVerseActions = useCallback((surahNumber: number, ayahNumber: number, verse: string) => {
     const key = `quran-verse-${surahNumber}:${ayahNumber}`;
-    const surahName = surahs.find((item) => Number(item.id.replace('surah-', '')) === surahNumber)?.name ?? '';
-    const bookmarked = isBookmarked(key);
+    const surahName = surahsRef.current.find((item) => Number(item.id.replace('surah-', '')) === surahNumber)?.name ?? '';
+    const bookmarked = isBookmarkedRef.current(key);
     Alert.alert(
       `سورة ${surahName} · آية ${toArabicDigits(ayahNumber)}`,
       verse,
       [
-        { text: bookmarked ? 'إزالة العلامة' : 'حفظ الآية', onPress: () => toggleBookmark(key) },
+        { text: bookmarked ? 'إزالة العلامة' : 'حفظ الآية', onPress: () => toggleBookmarkRef.current(key) },
         { text: 'مشاركة الآية', onPress: () => void Share.share({ message: `${verse}\n— سورة ${surahName}، الآية ${toArabicDigits(ayahNumber)}\nصلاتك` }) },
         { text: 'إلغاء', style: 'cancel' },
       ],
     );
-  };
+  }, []);
+  const renderMushafPage = useCallback(({ item: page }: { item: number }) => (
+    <MushafPageView
+      page={page}
+      entries={QURAN_PAGES.pages[String(page)] ?? []}
+      pageCount={QURAN_PAGES.pageCount}
+      width={windowWidth}
+      height={Math.max(readerHeight - 24, 360)}
+      surahs={surahs}
+      preferredTextSize={quranTextSize}
+      onVersePress={openVerseActions}
+    />
+  ), [openVerseActions, quranTextSize, readerHeight, surahs, windowWidth]);
+  const getMushafItemLayout = useCallback((_data: Readonly<ArrayLike<number>> | undefined, index: number) => ({
+    length: windowWidth,
+    offset: index * windowWidth,
+    index,
+  }), [windowWidth]);
+  const onMushafScrollToIndexFailed = useCallback(({
+    index,
+    averageItemLength,
+  }: { index: number; averageItemLength: number }) => {
+    readerListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+    setTimeout(() => readerListRef.current?.scrollToIndex({ index, animated: false }), 50);
+  }, []);
+  const mushafContentContainerStyle = useMemo(
+    () => ({ paddingBottom: insets.bottom + 16 }),
+    [insets.bottom],
+  );
   const exitReader = () => {
     setQuranReaderActive(false);
     setSelectedId(null);
@@ -562,47 +575,27 @@ export default function QuranScreen() {
           </View>
           <FlatList<number>
             ref={readerListRef}
-            data={Array.from({ length: QURAN_PAGES.pageCount }, (_, index) => index + 1)}
+            onLayout={onReaderLayout}
+            data={MUSHAF_PAGE_NUMBERS}
             horizontal
             inverted
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             snapToInterval={windowWidth}
             decelerationRate="fast"
-            initialScrollIndex={Math.max(0, currentPage - 1)}
-            getItemLayout={(_, index) => ({
-              length: windowWidth,
-              offset: index * windowWidth,
-              index,
-            })}
+            initialScrollIndex={0}
+            getItemLayout={getMushafItemLayout}
             initialNumToRender={2}
             maxToRenderPerBatch={2}
             windowSize={3}
             removeClippedSubviews
             style={styles.mushafSlider}
-            keyExtractor={(page) => `quran-page-${page}`}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+            contentContainerStyle={mushafContentContainerStyle}
             onViewableItemsChanged={onViewableItemsChanged}
             viewabilityConfig={READER_VIEWABILITY_CONFIG}
-            onScrollToIndexFailed={({ index, averageItemLength }) => {
-              readerListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
-              setTimeout(() => readerListRef.current?.scrollToIndex({ index, animated: false }), 50);
-            }}
-            renderItem={({ item: page }) => {
-              const entries = QURAN_PAGES.pages[String(page)] ?? [];
-              return (
-                <MushafPageView
-                  page={page}
-                  entries={entries}
-                  pageCount={QURAN_PAGES.pageCount}
-                  width={windowWidth}
-                  height={Math.max(windowHeight - insets.top - insets.bottom - 150, 360)}
-                  surahs={surahs}
-                  preferredTextSize={quranTextSize}
-                  onVersePress={openVerseActions}
-                />
-              );
-            }}
+            onScrollToIndexFailed={onMushafScrollToIndexFailed}
+            keyExtractor={getMushafKey}
+            renderItem={renderMushafPage}
           />
         </View>
       ) : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}>
@@ -720,8 +713,12 @@ const styles = StyleSheet.create({
   readerMeta: { fontSize: 10, lineHeight: 14, marginTop: 1 },
   audioNote: { fontSize: 11, textAlign: 'right', marginTop: 10 },
   mushafSlider: { flex: 1 },
-  mushafPage: { marginTop: 12, borderRadius: 18, borderWidth: 0, paddingHorizontal: 17, paddingVertical: 12 },
+  mushafPage: { marginTop: 8, borderRadius: 14, borderWidth: 0, paddingHorizontal: 8, paddingVertical: 10 },
   mushafTextArea: { flex: 1, minHeight: 0 },
+  mushafOpeningContent: { flex: 1, justifyContent: 'center' },
+  mushafOpeningText: { textAlign: 'center' },
+  mushafSurahFooter: { minHeight: 34, justifyContent: 'center', alignItems: 'center', marginTop: 6, borderTopWidth: 1, borderTopColor: '#78938D' },
+  mushafSurahFooterText: { color: '#315D59', fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_400Regular' },
   mushafPageContent: { paddingBottom: 18 },
   mushafPageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 0, paddingBottom: 8 },
   mushafMetaText: { fontSize: 11, textAlign: 'center', minWidth: 70 },
