@@ -42,8 +42,10 @@ type QuranPageMetadata = {
 const QURAN_PAGES = quranPages as QuranPageMetadata;
 const MUSHAF_MIN_FONT_SIZE = 16;
 const MUSHAF_MAX_FONT_SIZE = 24;
+const MUSHAF_FIT_MIN_FONT_SIZE = 12;
 const MUSHAF_REFERENCE_CHARACTERS = 2200;
 const MUSHAF_REFERENCE_FONT_SIZE = 19;
+const MUSHAF_BOTTOM_SAFETY_PX = 8;
 const MUSHAF_LINE_HEIGHT_RATIO = 1.45;
 const MUSHAF_PAGE_NUMBERS = Array.from({ length: QURAN_PAGES.pageCount }, (_, index) => index + 1);
 const getMushafKey = (page: number) => `quran-page-${page}`;
@@ -251,7 +253,7 @@ const MushafPageView = React.memo(function MushafPageView({
   const densityFontSize = Math.round(
     MUSHAF_REFERENCE_FONT_SIZE * Math.sqrt(MUSHAF_REFERENCE_CHARACTERS / Math.max(pageCharacterCount, 1)),
   );
-  const fontSize = page === 1
+  const baseFontSize = page === 1
     ? Math.max(22, Math.min(28, preferredTextSize + 4))
     : page === 2
       ? Math.max(18, Math.min(22, preferredTextSize - 2))
@@ -259,6 +261,53 @@ const MushafPageView = React.memo(function MushafPageView({
         MUSHAF_MIN_FONT_SIZE,
         Math.min(MUSHAF_MAX_FONT_SIZE, preferredTextSize + 2, densityFontSize),
       );
+  const fitKey = `${page}:${width}:${height}:${preferredTextSize}`;
+  const [fitResult, setFitResult] = useState<{ key: string; fontSize: number } | null>(null);
+  const fontSize = fitResult?.key === fitKey ? fitResult.fontSize : baseFontSize;
+  const fontSizeRef = useRef(fontSize);
+  fontSizeRef.current = fontSize;
+  const measurementsRef = useRef({
+    key: fitKey,
+    availableHeight: 0,
+    contentHeight: 0,
+    attempts: 0,
+  });
+  if (measurementsRef.current.key !== fitKey) {
+    measurementsRef.current = { key: fitKey, availableHeight: 0, contentHeight: 0, attempts: 0 };
+  }
+  const fitTextToAvailableHeight = useCallback(() => {
+    const measurements = measurementsRef.current;
+    if (
+      page === 1 ||
+      measurements.attempts >= 2 ||
+      measurements.availableHeight <= 0 ||
+      measurements.contentHeight <= measurements.availableHeight - MUSHAF_BOTTOM_SAFETY_PX
+    ) return;
+
+    const currentFontSize = fontSizeRef.current;
+    const usableHeight = Math.max(1, measurements.availableHeight - MUSHAF_BOTTOM_SAFETY_PX);
+    const scaledFontSize = Math.floor(
+      currentFontSize * Math.sqrt(usableHeight / measurements.contentHeight) * 0.98,
+    );
+    const nextFontSize = Math.max(
+      MUSHAF_FIT_MIN_FONT_SIZE,
+      Math.min(currentFontSize - 1, scaledFontSize),
+    );
+    if (nextFontSize >= currentFontSize) return;
+
+    measurements.attempts += 1;
+    setFitResult({ key: fitKey, fontSize: nextFontSize });
+  }, [fitKey, page]);
+  const onTextAreaLayout = useCallback((event: LayoutChangeEvent) => {
+    if (measurementsRef.current.key !== fitKey) return;
+    measurementsRef.current.availableHeight = event.nativeEvent.layout.height;
+    fitTextToAvailableHeight();
+  }, [fitKey, fitTextToAvailableHeight]);
+  const onTextContentLayout = useCallback((event: LayoutChangeEvent) => {
+    if (measurementsRef.current.key !== fitKey) return;
+    measurementsRef.current.contentHeight = event.nativeEvent.layout.height;
+    fitTextToAvailableHeight();
+  }, [fitKey, fitTextToAvailableHeight]);
   const lineHeight = Math.round(fontSize * MUSHAF_LINE_HEIGHT_RATIO);
   const segments = useMemo(() => {
     const result: QuranPageEntry[][] = [];
@@ -294,8 +343,11 @@ const MushafPageView = React.memo(function MushafPageView({
         <Text style={[styles.mushafMetaText, { color: colors.gold }]}>الجزء {toArabicDigits(juz)}</Text>
         <Text style={[styles.mushafMetaText, { color: colors.deepMuted }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(pageCount)}</Text>
       </View>
-      <View style={styles.mushafTextArea}>
-        <View style={page === 1 ? styles.mushafOpeningContent : undefined}>
+      <View style={styles.mushafTextArea} onLayout={onTextAreaLayout}>
+        <View
+          style={page === 1 ? styles.mushafOpeningContent : undefined}
+          onLayout={onTextContentLayout}
+        >
           {segments.map((segment, segmentIndex) => {
             const surahNumber = segment[0].surah;
             const surah = surahs.find((item) => Number(item.id.replace('surah-', '')) === surahNumber);
