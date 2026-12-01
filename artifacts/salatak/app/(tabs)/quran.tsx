@@ -214,6 +214,158 @@ function stripBasmalaPrefix(text: string): string {
   return rest || text;
 }
 
+type MushafPageViewProps = {
+  page: number;
+  entries: QuranPageEntry[];
+  pageCount: number;
+  width: number;
+  height: number;
+  surahs: Array<{ id: string; name: string }>;
+  preferredTextSize: number;
+  onVersePress: (surahNumber: number, ayahNumber: number, verse: string) => void;
+};
+
+function MushafPageView({
+  page,
+  entries,
+  pageCount,
+  width,
+  height,
+  surahs,
+  preferredTextSize,
+  onVersePress,
+}: MushafPageViewProps) {
+  const colors = useColors();
+  const [fontSize, setFontSize] = useState(preferredTextSize);
+  const [availableHeight, setAvailableHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const fitRef = useRef({
+    lower: 16,
+    upper: 32,
+    bestFontSize: preferredTextSize,
+    bestDifference: Number.POSITIVE_INFINITY,
+    done: false,
+  });
+  const segments = useMemo(() => {
+    const result: QuranPageEntry[][] = [];
+    entries.forEach((entry) => {
+      const last = result[result.length - 1];
+      if (last && last[0].surah === entry.surah) last.push(entry);
+      else result.push([entry]);
+    });
+    return result;
+  }, [entries]);
+
+  useEffect(() => {
+    setFontSize(preferredTextSize);
+    fitRef.current = {
+      lower: 16,
+      upper: 32,
+      bestFontSize: preferredTextSize,
+      bestDifference: Number.POSITIVE_INFINITY,
+      done: false,
+    };
+  }, [page, width, height, preferredTextSize]);
+
+  useEffect(() => {
+    const fit = fitRef.current;
+    if (fit.done || availableHeight <= 0 || contentHeight <= 0) return;
+
+    const difference = contentHeight - availableHeight;
+    const absoluteDifference = Math.abs(difference);
+    if (absoluteDifference < fit.bestDifference) {
+      fit.bestDifference = absoluteDifference;
+      fit.bestFontSize = fontSize;
+    }
+    if (absoluteDifference <= 8) {
+      fit.done = true;
+      return;
+    }
+
+    if (difference > 0) fit.upper = Math.min(fit.upper, fontSize);
+    else fit.lower = Math.max(fit.lower, fontSize);
+
+    if (fit.upper - fit.lower < 0.5 || fontSize <= 16 || fontSize >= 32) {
+      fit.done = true;
+      setFontSize(fit.bestFontSize);
+      return;
+    }
+
+    const nextFontSize = (fit.lower + fit.upper) / 2;
+    if (Math.abs(nextFontSize - fontSize) >= 0.25) setFontSize(nextFontSize);
+  }, [availableHeight, contentHeight, fontSize]);
+
+  const juz = entries[0]?.juz ?? 1;
+  return (
+    <View
+      style={[
+        styles.mushafPage,
+        {
+          width: width - 24,
+          height,
+          marginHorizontal: 12,
+          backgroundColor: '#FFFFFF',
+          borderWidth: 0,
+        },
+      ]}
+    >
+      <View style={[styles.mushafPageMeta, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.mushafMetaText, { color: colors.gold }]}>الجزء {toArabicDigits(juz)}</Text>
+        <Text style={[styles.mushafMetaText, { color: colors.deepMuted }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(pageCount)}</Text>
+      </View>
+      <View
+        style={styles.mushafTextArea}
+        onLayout={(event) => setAvailableHeight(event.nativeEvent.layout.height)}
+      >
+        <View onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}>
+          {segments.map((segment, segmentIndex) => {
+            const surahNumber = segment[0].surah;
+            const surah = surahs.find((item) => Number(item.id.replace('surah-', '')) === surahNumber);
+            const startsSurah = segment[0].ayah === 1;
+            return (
+              <View key={`${page}-${surahNumber}-${segmentIndex}`}>
+                {startsSurah ? (
+                  <View style={styles.surahBanner}>
+                    <Text style={[styles.surahBannerText, { color: '#000000' }]}>{surah?.name ?? ''}</Text>
+                  </View>
+                ) : null}
+                {startsSurah && surahNumber !== 9 && surahNumber !== 1 ? (
+                  <Text style={[styles.basmalaOnPage, { color: '#000000' }]}>{BASMALA_TEXT}</Text>
+                ) : null}
+                <Text
+                  style={[
+                    styles.mushafText,
+                    { color: '#000000', fontSize, lineHeight: Math.round(fontSize * 1.68) },
+                  ]}
+                >
+                  {segment.map((entry, verseIndex) => {
+                    let verse = QURAN_VERSES[String(surahNumber)]?.[entry.ayah - 1] ?? '';
+                    if (entry.ayah === 1 && surahNumber === 1) {
+                      verse = `${BASMALA_TEXT} ${verse}`;
+                    } else if (entry.ayah === 1 && surahNumber !== 9) {
+                      verse = stripBasmalaPrefix(verse);
+                    }
+                    return (
+                      <Text
+                        key={`${surahNumber}:${entry.ayah}`}
+                        onPress={() => onVersePress(surahNumber, entry.ayah, verse)}
+                        style={{ color: '#000000' }}
+                      >
+                        {verse.trim()} <Text style={{ color: '#6E8F67', fontWeight: '700' }}>﴿{toArabicDigits(entry.ayah)}﴾</Text>
+                        {verseIndex < segment.length - 1 ? '  ' : ''}
+                      </Text>
+                    );
+                  })}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function QuranScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -438,82 +590,18 @@ export default function QuranScreen() {
             }}
             renderItem={({ item: page }) => {
               const entries = QURAN_PAGES.pages[String(page)] ?? [];
-              const juz = entries[0]?.juz ?? 1;
-              const segments: QuranPageEntry[][] = [];
-              entries.forEach((entry) => {
-                const last = segments[segments.length - 1];
-                if (last && last[0].surah === entry.surah) last.push(entry);
-                else segments.push([entry]);
-              });
-
-              const pageStyle = [
-                styles.mushafPage,
-                {
-                  width: windowWidth - 24,
-                  height: Math.max(windowHeight - insets.top - insets.bottom - 150, 360),
-                  marginHorizontal: 12,
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 0,
-                },
-              ];
-              const pageContent = (
-                <>
-                  <View style={[styles.mushafPageMeta, { borderBottomColor: colors.border }]}>
-                    <Text style={[styles.mushafMetaText, { color: colors.gold }]}>الجزء {toArabicDigits(juz)}</Text>
-                    <Text style={[styles.mushafMetaText, { color: colors.deepMuted }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(QURAN_PAGES.pageCount)}</Text>
-                  </View>
-                  {segments.map((segment, segmentIndex) => {
-                    const surahNumber = segment[0].surah;
-                    const surah = surahs.find((item) => Number(item.id.replace('surah-', '')) === surahNumber);
-                    const startsSurah = segment[0].ayah === 1;
-                    const text = segment.map((entry) => {
-                      let verse = QURAN_VERSES[String(surahNumber)]?.[entry.ayah - 1] ?? '';
-                      if (entry.ayah === 1 && surahNumber === 1) {
-                        return `${BASMALA_TEXT} ﴿${toArabicDigits(entry.ayah)}﴾`;
-                      }
-                      if (entry.ayah === 1 && surahNumber !== 9) verse = stripBasmalaPrefix(verse);
-                      return `${verse.trim()} ﴿${toArabicDigits(entry.ayah)}﴾`;
-                    }).join('  ');
-                    return (
-                      <View key={`${page}-${surahNumber}-${segmentIndex}`}>
-                        {startsSurah ? (
-                          <View style={styles.surahBanner}>
-                            <Text style={[styles.surahBannerText, { color: '#000000' }]}>{surah?.name ?? ''}</Text>
-                          </View>
-                        ) : null}
-                        {startsSurah && surahNumber !== 9 && surahNumber !== 1 ? (
-                          <Text style={[styles.basmalaOnPage, { color: '#000000' }]}>{BASMALA_TEXT}</Text>
-                        ) : null}
-                        {text ? (
-                              <Text
-                                style={[styles.mushafText, { color: '#000000', fontSize: 19, lineHeight: 32 }]}
-                              >
-                                {segment.map((entry, verseIndex) => {
-                                  let verse = QURAN_VERSES[String(surahNumber)]?.[entry.ayah - 1] ?? '';
-                                  if (entry.ayah === 1 && surahNumber === 1) {
-                                    verse = `${BASMALA_TEXT} ${verse}`;
-                                  } else if (entry.ayah === 1 && surahNumber !== 9) {
-                                    verse = stripBasmalaPrefix(verse);
-                                  }
-                                  return (
-                                    <Text
-                                      key={`${surahNumber}:${entry.ayah}`}
-                                      onPress={() => openVerseActions(surahNumber, entry.ayah, verse)}
-                                      style={[{ color: '#000000' }]}
-                                    >
-                                      {verse.trim()} <Text style={{ color: '#6E8F67', fontWeight: '700' }}>﴿{toArabicDigits(entry.ayah)}﴾</Text>
-                                      {verseIndex < segment.length - 1 ? '  ' : ''}
-                                    </Text>
-                                  );
-                                })}
-                              </Text>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </>
+              return (
+                <MushafPageView
+                  page={page}
+                  entries={entries}
+                  pageCount={QURAN_PAGES.pageCount}
+                  width={windowWidth}
+                  height={Math.max(windowHeight - insets.top - insets.bottom - 150, 360)}
+                  surahs={surahs}
+                  preferredTextSize={quranTextSize}
+                  onVersePress={openVerseActions}
+                />
               );
-              return <View style={pageStyle}>{pageContent}</View>;
             }}
           />
         </View>
@@ -633,6 +721,7 @@ const styles = StyleSheet.create({
   audioNote: { fontSize: 11, textAlign: 'right', marginTop: 10 },
   mushafSlider: { flex: 1 },
   mushafPage: { marginTop: 12, borderRadius: 18, borderWidth: 0, paddingHorizontal: 17, paddingVertical: 12 },
+  mushafTextArea: { flex: 1, minHeight: 0 },
   mushafPageContent: { paddingBottom: 18 },
   mushafPageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 0, paddingBottom: 8 },
   mushafMetaText: { fontSize: 11, textAlign: 'center', minWidth: 70 },
