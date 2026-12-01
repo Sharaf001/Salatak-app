@@ -14,7 +14,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { setAudioModeAsync, setIsAudioActiveAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import {
+  setAudioModeAsync,
+  setIsAudioActiveAsync,
+  useAudioPlaylist,
+  useAudioPlaylistStatus,
+} from 'expo-audio';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSurahs } from '@workspace/api-client-react';
 import quranVerses from '@/data/quran-verses.json';
@@ -195,6 +200,14 @@ function toArabicDigits(value: number): string {
   return String(value).replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 }
 
+function globalAyahNumber(surah: number, ayah: number): number {
+  let total = 0;
+  for (let surahNumber = 1; surahNumber < surah; surahNumber += 1) {
+    total += QURAN_VERSES[String(surahNumber)]?.length ?? 0;
+  }
+  return total + ayah;
+}
+
 function stripBasmalaPrefix(text: string): string {
   const words = text.trim().split(/\s+/);
   const rest = words.slice(4).join(' ').trim();
@@ -305,20 +318,33 @@ export default function QuranScreen() {
   useEffect(() => () => {
     if (saveVerseTimeoutRef.current) clearTimeout(saveVerseTimeoutRef.current);
   }, []);
-  const audioSource = useMemo(
-    () => (selected ? `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${selected.id.replace('surah-', '')}.mp3` : null),
-    [selected?.id],
+  const pageAudioSources = useMemo(
+    () => (QURAN_PAGES.pages[String(currentPage)] ?? []).map((entry) => ({
+      uri: `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyahNumber(entry.surah, entry.ayah)}.mp3`,
+      name: `صفحة ${toArabicDigits(currentPage)} · آية ${toArabicDigits(entry.ayah)}`,
+    })),
+    [currentPage],
   );
   const [audioRequested, setAudioRequested] = useState(false);
-  const audioPlayer = useAudioPlayer(audioSource, {
-    downloadFirst: false,
-    preferredForwardBufferDuration: 30,
+  const audioPlaylist = useAudioPlaylist({
+    sources: pageAudioSources,
+    loop: 'none',
+    updateInterval: 250,
   });
-  const audioStatus = useAudioPlayerStatus(audioPlayer);
+  const audioStatus = useAudioPlaylistStatus(audioPlaylist);
   const audioLoading = audioRequested && !audioStatus.playing && (audioStatus.isBuffering || !audioStatus.isLoaded);
   useEffect(() => {
+    if (!selectedId) {
+      audioPlaylist.pause();
+      setAudioRequested(false);
+    }
+  }, [selectedId, audioPlaylist]);
+  useFocusEffect(useCallback(() => () => {
+    audioPlaylist.pause();
+  }, [audioPlaylist]));
+  useEffect(() => {
     setAudioRequested(false);
-  }, [selected?.id]);
+  }, [currentPage]);
   const playRecitation = async () => {
     setAudioRequested(true);
     try {
@@ -329,7 +355,7 @@ export default function QuranScreen() {
         interruptionMode: 'doNotMix',
       });
       await setIsAudioActiveAsync(true);
-      audioPlayer.play();
+      audioPlaylist.play();
     } catch (error) {
       setAudioRequested(false);
       console.warn('Quran audio playback failed:', error);
@@ -377,7 +403,7 @@ export default function QuranScreen() {
               </View>
               <View style={styles.readerActions}>
                 <Pressable accessibilityRole="button" accessibilityLabel="الصفحة السابقة" disabled={currentPage <= 1} onPress={() => navigateToPage(currentPage - 1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-right" size={17} color={currentPage <= 1 ? colors.deepMuted : colors.gold} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={audioStatus.playing ? 'إيقاف تلاوة السورة' : audioLoading ? 'جارٍ تحميل التلاوة' : 'تشغيل تلاوة السورة'} onPress={() => { if (audioStatus.playing) audioPlayer.pause(); else void playRecitation(); }} hitSlop={8}><Feather name={audioStatus.playing ? 'pause' : audioLoading ? 'loader' : 'volume-2'} size={19} color={colors.gold} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={audioStatus.playing ? 'إيقاف تلاوة الصفحة' : audioLoading ? 'جارٍ تحميل التلاوة' : 'تشغيل تلاوة الصفحة'} onPress={() => { if (audioStatus.playing) audioPlaylist.pause(); else void playRecitation(); }} hitSlop={8}><Feather name={audioStatus.playing ? 'pause' : audioLoading ? 'loader' : 'volume-2'} size={19} color={colors.gold} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="الصفحة التالية" disabled={currentPage >= QURAN_PAGES.pageCount} onPress={() => navigateToPage(currentPage + 1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-left" size={17} color={currentPage >= QURAN_PAGES.pageCount ? colors.deepMuted : colors.gold} /></Pressable>
               </View>
             </View>
