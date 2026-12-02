@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as FileSystem from 'expo-file-system/legacy';
 import { router, Stack } from 'expo-router';
@@ -11,6 +12,9 @@ import { ErrorFallback } from '@/components/ErrorFallback';
 import { useColors } from '@/hooks/useColors';
 
 const categories = ['الكل', 'المراقد المقدسة', 'أماكن مقدسة', 'مناسبات'];
+const isExpoGo =
+  Constants.appOwnership === 'expo' ||
+  Constants.executionEnvironment === 'storeClient';
 
 const WALLPAPER_SOURCES = {
   'wp-1': require('@/assets/wallpapers/wp-1.jpg'),
@@ -70,6 +74,34 @@ export default function WallpapersScreen() {
         setDownloadedIds((current) => new Set(current).add(id));
         return;
       }
+      if (Platform.OS === 'android' && isExpoGo) {
+        const storageAccess = FileSystem.StorageAccessFramework;
+        const permission = await storageAccess.requestDirectoryPermissionsAsync(
+          storageAccess.getUriForDirectoryInRoot('Download'),
+        );
+        if (!permission.granted) {
+          Alert.alert('لم يتم التنزيل', 'اختر مجلداً لحفظ الخلفية ثم حاول مرة أخرى.');
+          return;
+        }
+        const base64 = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        const mimeType = extension === 'png' ? 'image/png' : 'image/jpeg';
+        const fileUri = await storageAccess.createFileAsync(
+          permission.directoryUri,
+          `salatak-${id}`,
+          mimeType,
+        );
+        await storageAccess.writeAsStringAsync(fileUri, base64, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        setDownloadedIds((current) => new Set(current).add(id));
+        Alert.alert(
+          'تم التنزيل',
+          `تم حفظ «${title}» في المجلد الذي اخترته.`,
+        );
+        return;
+      }
       const MediaLibrary = await import('expo-media-library');
       const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
       if (!permission.granted) {
@@ -84,7 +116,15 @@ export default function WallpapersScreen() {
       Alert.alert('تم الحفظ', `تم حفظ «${title}» في صور جهازك.`);
     } catch (error) {
       console.error('Failed to download wallpaper:', error);
-      Alert.alert('تعذر الحفظ', 'تعذر حفظ الخلفية الآن. تحقق من اتصالك ومساحة التخزين ثم حاول مرة أخرى.');
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (Platform.OS === 'android' && errorMessage.includes('Expo Go')) {
+        Alert.alert(
+          'الحفظ غير متاح في Expo Go',
+          'يتطلب الحفظ المباشر إلى صور الجهاز نسخة تطويرية أو منشورة من التطبيق. يمكنك تنزيل الخلفيات بعد تثبيت هذه النسخة.',
+        );
+      } else {
+        Alert.alert('تعذر الحفظ', 'تعذر حفظ الخلفية الآن. تحقق من أذونات الصور ومساحة التخزين ثم حاول مرة أخرى.');
+      }
     } finally {
       setDownloadingId(null);
     }
