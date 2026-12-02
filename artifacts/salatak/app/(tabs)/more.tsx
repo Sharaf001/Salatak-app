@@ -129,6 +129,7 @@ export default function MoreScreen() {
 
         <Text style={[styles.sectionTitle, { color: colors.deep, marginTop: 25 }]}>المميزات</Text>
         <View style={[styles.toolGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <ToolRow icon="book-open" title="دليل الصلوات" subtitle="صلاة الآيات وصلاة الليل خطوة بخطوة" onPress={() => router.push('/salah-guides' as Href)} />
           <ToolRow icon="sun" title="الأذكار" subtitle="أذكار الصباح والمساء والتسبيحات" onPress={() => router.push('/azkar')} />
           <ToolRow icon="circle" title="المسبحة" subtitle="عداد إلكتروني لتسبيحة الزهراء والتسبيح المفتوح" onPress={() => router.push('/tasbih')} />
           <ToolRow icon="book-open" title="الزيارات" subtitle="زيارات الأئمة العامة وزيارات أيام الأسبوع" onPress={() => router.push('/ziyarat')} />
