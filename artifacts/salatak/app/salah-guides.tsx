@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
   backRowEnglish: { flexDirection: 'row', alignSelf: 'flex-start' },
   backText: { fontSize: 13, fontWeight: '600' },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
   rowEnglish: { flexDirection: 'row' },
   headerIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   headerCopy: { flex: 1 },

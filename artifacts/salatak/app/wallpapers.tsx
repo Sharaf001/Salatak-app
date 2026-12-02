@@ -1,17 +1,16 @@
 import { Feather } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
-import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as FileSystem from 'expo-file-system/legacy';
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWallpapers } from '@workspace/api-client-react';
 import { ErrorFallback } from '@/components/ErrorFallback';
 import { useColors } from '@/hooks/useColors';
 
-const categories = ['الكل', 'المراقد المقدسة', 'مناسبات'];
+const categories = ['الكل', 'المراقد المقدسة', 'أماكن مقدسة', 'مناسبات'];
 
 const WALLPAPER_SOURCES = {
   'wp-1': require('@/assets/wallpapers/wp-1.jpg'),
@@ -20,6 +19,9 @@ const WALLPAPER_SOURCES = {
   'wp-4': require('@/assets/wallpapers/wp-4.jpg'),
   'wp-5': require('@/assets/wallpapers/wp-5.jpg'),
   'wp-6': require('@/assets/wallpapers/wp-6.jpg'),
+  'wp-7': require('@/assets/wallpapers/wp-7.jpg'),
+  'wp-8': require('@/assets/wallpapers/wp-8.jpg'),
+  'wp-9': require('@/assets/wallpapers/wp-9.jpg'),
 } as const;
 
 const FALLBACK_WALLPAPERS = [
@@ -29,6 +31,9 @@ const FALLBACK_WALLPAPERS = [
   { id: 'wp-4', category: 'مناسبات', title: 'ليلة القدر', source: WALLPAPER_SOURCES['wp-4'] },
   { id: 'wp-5', category: 'المراقد المقدسة', title: 'الحرم العباسي', source: WALLPAPER_SOURCES['wp-5'] },
   { id: 'wp-6', category: 'مناسبات', title: 'عيد الفطر', source: WALLPAPER_SOURCES['wp-6'] },
+  { id: 'wp-7', category: 'المراقد المقدسة', title: 'مقام الإمام علي ليلاً', source: WALLPAPER_SOURCES['wp-7'] },
+  { id: 'wp-8', category: 'المراقد المقدسة', title: 'مسجد الإمام علي في النجف', source: WALLPAPER_SOURCES['wp-8'] },
+  { id: 'wp-9', category: 'أماكن مقدسة', title: 'الكعبة المشرفة ليلاً', source: WALLPAPER_SOURCES['wp-9'] },
 ];
 
 export default function WallpapersScreen() {
@@ -38,12 +43,14 @@ export default function WallpapersScreen() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadedIds, setDownloadedIds] = useState<Set<string>>(new Set());
   const { data } = useWallpapers();
-  const wallpapers = Array.isArray(data) && data.length > 0
-    ? data.map((w) => {
-      const source = WALLPAPER_SOURCES[w.slug as keyof typeof WALLPAPER_SOURCES];
-      return source ? { id: w.slug, category: w.category, title: w.title, source } : null;
-    }).filter((item): item is NonNullable<typeof item> => item !== null)
-    : FALLBACK_WALLPAPERS;
+  const wallpapers = FALLBACK_WALLPAPERS.map((wallpaper) => {
+    const remoteWallpaper = Array.isArray(data)
+      ? data.find((item) => item.slug === wallpaper.id)
+      : undefined;
+    return remoteWallpaper
+      ? { ...wallpaper, category: remoteWallpaper.category, title: remoteWallpaper.title }
+      : wallpaper;
+  });
   const visible = activeCategory === 'الكل' ? wallpapers : wallpapers.filter((item) => item.category === activeCategory);
 
   const downloadWallpaper = async (id: string, source: (typeof WALLPAPER_SOURCES)[keyof typeof WALLPAPER_SOURCES], title: string) => {
@@ -52,12 +59,15 @@ export default function WallpapersScreen() {
       const asset = Asset.fromModule(source);
       await asset.downloadAsync();
       const imageUri = asset.localUri ?? asset.uri;
+      const extension = id === 'wp-3' ? 'png' : 'jpg';
       if (Platform.OS === 'web') {
-        await Linking.openURL(imageUri);
-        return;
-      }
-      if (Constants.appOwnership === 'expo') {
-        Alert.alert('يلزم إصدار التطوير', 'حفظ الخلفيات غير متاح بالكامل في Expo Go. شغّل نسخة تطويرية للتطبيق لاختبار الحفظ في صور جهازك.');
+        const downloadLink = document.createElement('a');
+        downloadLink.href = imageUri;
+        downloadLink.download = `salatak-${id}.${extension}`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        setDownloadedIds((current) => new Set(current).add(id));
         return;
       }
       const MediaLibrary = await import('expo-media-library');
@@ -66,7 +76,6 @@ export default function WallpapersScreen() {
         Alert.alert('الإذن مطلوب', 'اسمح للتطبيق بالوصول إلى الصور لحفظ الخلفية.');
         return;
       }
-      const extension = id === 'wp-3' ? 'png' : 'jpg';
       const localUri = `${FileSystem.cacheDirectory}salatak-${id}.${extension}`;
       await FileSystem.deleteAsync(localUri, { idempotent: true });
       await FileSystem.copyAsync({ from: imageUri, to: localUri });
@@ -138,7 +147,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 14 },
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginBottom: 10 },
   backText: { fontSize: 13, fontWeight: '600', color: '#6B7A74' },
-  header: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
   eyebrow: { textAlign: 'right', fontSize: 12, color: '#376762' },
   title: { fontSize: 28, fontWeight: '700', textAlign: 'right', marginTop: 6, color: '#173B3A' },
   headerIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E4EEE9' },

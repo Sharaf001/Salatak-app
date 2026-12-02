@@ -271,7 +271,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 14 },
-  header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
   kicker: { fontSize: 12, fontWeight: '500', textAlign: 'right' },
   greeting: { fontSize: 28, fontWeight: '700', marginTop: 7, textAlign: 'right', letterSpacing: -0.4 },
   subGreeting: { fontSize: 13, marginTop: 3, textAlign: 'right' },
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 5, backgroundColor: '#376762', borderRadius: 5, marginHorizontal: 13, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 5 },
   sunsetText: { color: '#B6D2CB', fontSize: 10 },
-  sectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 25, marginBottom: 11 },
+  sectionHeader: { direction: 'ltr', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 25, marginBottom: 11 },
   sectionTitle: { fontSize: 18, fontWeight: '700', textAlign: 'right' },
   sectionAction: { fontSize: 12, fontWeight: '600' },
   prayerList: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' },

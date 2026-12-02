@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 14 },
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginBottom: 10 },
   backText: { fontSize: 13, fontWeight: '600' },
-  header: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  header: { direction: 'ltr', flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
   eyebrow: { textAlign: 'right', fontSize: 12 },
   title: { textAlign: 'right', fontSize: 27, fontWeight: '700', marginTop: 6 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

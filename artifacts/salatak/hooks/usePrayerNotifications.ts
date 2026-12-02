@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import type { PrayerId, PrayerMethod } from './usePrayerTimes';
 import { computePrayerTimes } from './usePrayerTimes';
@@ -26,7 +26,9 @@ const hasNotificationsNativeModule =
   Platform.OS !== 'android' ||
   Boolean(requireOptionalNativeModule('ExpoTopicSubscriptionModule'));
 const notificationsUnavailableInCurrentBuild =
-  (Platform.OS === 'android' && isExpoGo) || !hasNotificationsNativeModule;
+  Platform.OS === 'web' ||
+  (Platform.OS === 'android' && isExpoGo) ||
+  !hasNotificationsNativeModule;
 
 const PRAYER_LABELS: Record<PrayerId, string> = {
   fajr: 'حان الآن وقت صلاة الفجر',
@@ -46,8 +48,7 @@ const NOTIFICATION_KIND = 'salatak-prayer';
 export const notificationsSupported = !notificationsUnavailableInCurrentBuild;
 
 /**
- * Schedules a local notification for every remaining prayer today and all
- * five prayers tomorrow, then re-runs once a day. Cancels everything if
+ * Schedules local notifications for the next seven days. Cancels everything if
  * `enabled` is false, and re-schedules from scratch whenever coordinates or
  * the enabled flag change, so it never double-books notifications.
  *
@@ -65,9 +66,13 @@ export function usePrayerNotifications(
   prayerNotifications: Record<PrayerId, boolean>,
   leadMinutes: number,
 ) {
-  const lastScheduledDay = useRef<string | null>(null);
   const todayRef = useRef(today);
+  const permissionWarningShown = useRef(false);
+  const scheduleWarningShown = useRef(false);
   const [foregroundVersion, setForegroundVersion] = useState(0);
+  const todayPrayerTimesKey = today
+    ? PRAYER_ORDER.map((id) => today[id].getTime()).join(':')
+    : null;
   todayRef.current = today;
 
   useEffect(() => {
@@ -97,39 +102,47 @@ export function usePrayerNotifications(
         shouldSetBadge: false,
       }),
     });
-    if (Platform.OS === 'android') {
-      void Notifications.setNotificationChannelAsync('prayer-times', {
-        name: 'مواقيت الصلاة',
-        importance: Notifications.AndroidImportance.HIGH,
-        sound: 'default',
-        vibrationPattern: [0, 250, 250, 250],
-        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-      });
-    }
-
     let cancelled = false;
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        lastScheduledDay.current = null;
         setForegroundVersion((version) => version + 1);
       }
     });
 
-    if (!enabled || !coords) {
-      void cancelPrayerNotifications(Notifications);
-      lastScheduledDay.current = null;
+    if (!enabled || !coords || !today) {
+      void cancelPrayerNotifications(Notifications).catch((error) => {
+        console.warn('Prayer notifications could not be cancelled:', error);
+      });
       return () => {
         cancelled = true;
         appStateSubscription.remove();
       };
     }
 
-    const todayKey = new Date().toDateString();
-    lastScheduledDay.current = null;
     (async () => {
       try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('prayer-times', {
+            name: 'مواقيت الصلاة',
+            importance: Notifications.AndroidImportance.HIGH,
+            sound: 'default',
+            vibrationPattern: [0, 250, 250, 250],
+            lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+          });
+        }
         const { status } = await Notifications.requestPermissionsAsync();
-        if (status !== 'granted' || cancelled) return;
+        if (status !== 'granted' || cancelled) {
+          await cancelPrayerNotifications(Notifications);
+          if (status !== 'granted' && !cancelled && !permissionWarningShown.current) {
+            permissionWarningShown.current = true;
+            Alert.alert(
+              'تنبيهات الصلاة متوقفة',
+              'اسمح للتطبيق بإرسال الإشعارات من إعدادات الجهاز لتلقي تنبيهات الصلاة.',
+            );
+          }
+          return;
+        }
+        permissionWarningShown.current = false;
 
         await cancelPrayerNotifications(Notifications);
         const now = new Date();
@@ -157,19 +170,27 @@ export function usePrayerNotifications(
               body: PRAYER_LABELS[prayer.id],
               sound: true,
               data: { kind: NOTIFICATION_KIND },
-              ...(Platform.OS === 'android' ? { channelId: 'prayer-times' } : {}),
             },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
               date: new Date(prayer.time.getTime() - leadMinutes * 60_000),
+              ...(Platform.OS === 'android' ? { channelId: 'prayer-times' } : {}),
             },
           });
         }
 
-        if (!cancelled) lastScheduledDay.current = todayKey;
+        if (!cancelled) {
+          scheduleWarningShown.current = false;
+        }
       } catch (error) {
-        // Never let a notifications failure take down the rest of the app.
         console.warn('Prayer notification scheduling failed:', error);
+        if (!cancelled && !scheduleWarningShown.current) {
+          scheduleWarningShown.current = true;
+          Alert.alert(
+            'تعذّر تفعيل تنبيهات الصلاة',
+            'تعذّر جدولة التنبيهات. تحقق من أذونات الإشعارات وإعدادات الجهاز ثم حاول مرة أخرى.',
+          );
+        }
       }
     })();
 
@@ -177,7 +198,7 @@ export function usePrayerNotifications(
       cancelled = true;
       appStateSubscription.remove();
     };
-  }, [coords?.latitude, coords?.longitude, enabled, method, asrMadhab, offsets, prayerNotifications, leadMinutes, foregroundVersion]);
+  }, [coords?.latitude, coords?.longitude, enabled, method, asrMadhab, offsets, prayerNotifications, leadMinutes, foregroundVersion, todayPrayerTimesKey]);
 }
 
 async function cancelPrayerNotifications(Notifications: typeof import('expo-notifications')) {
