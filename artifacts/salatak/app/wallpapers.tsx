@@ -64,17 +64,7 @@ export default function WallpapersScreen() {
       await asset.downloadAsync();
       const imageUri = asset.localUri ?? asset.uri;
       const extension = id === 'wp-3' ? 'png' : 'jpg';
-      if (Platform.OS === 'web') {
-        const downloadLink = document.createElement('a');
-        downloadLink.href = imageUri;
-        downloadLink.download = `salatak-${id}.${extension}`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        setDownloadedIds((current) => new Set(current).add(id));
-        return;
-      }
-      if (Platform.OS === 'android' && isExpoGo) {
+      const saveToSelectedFolder = async () => {
         const storageAccess = FileSystem.StorageAccessFramework;
         const permission = await storageAccess.requestDirectoryPermissionsAsync(
           storageAccess.getUriForDirectoryInRoot('Download'),
@@ -96,14 +86,36 @@ export default function WallpapersScreen() {
           encoding: FileSystem.EncodingType.Base64,
         });
         setDownloadedIds((current) => new Set(current).add(id));
-        Alert.alert(
-          'تم التنزيل',
-          `تم حفظ «${title}» في المجلد الذي اخترته.`,
-        );
+        Alert.alert('تم التنزيل', `تم حفظ «${title}» في المجلد الذي اخترته.`);
+      };
+      if (Platform.OS === 'web') {
+        const downloadLink = document.createElement('a');
+        downloadLink.href = imageUri;
+        downloadLink.download = `salatak-${id}.${extension}`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        setDownloadedIds((current) => new Set(current).add(id));
+        return;
+      }
+      if (Platform.OS === 'android' && isExpoGo) {
+        await saveToSelectedFolder();
         return;
       }
       const MediaLibrary = await import('expo-media-library');
-      const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+      let permission;
+      try {
+        permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const isExpoGoMediaLibraryError =
+          Platform.OS === 'android' &&
+          errorMessage.includes('Expo Go') &&
+          errorMessage.includes('media library');
+        if (!isExpoGoMediaLibraryError) throw error;
+        await saveToSelectedFolder();
+        return;
+      }
       if (!permission.granted) {
         Alert.alert('الإذن مطلوب', 'اسمح للتطبيق بالوصول إلى الصور لحفظ الخلفية.');
         return;
