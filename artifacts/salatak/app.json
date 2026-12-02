@@ -12,12 +12,24 @@
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "يسمح هذا للتطبيق بالوصول إلى صورك عند اختيار حفظ خلفية.",
+        "NSPhotoLibraryAddUsageDescription": "يسمح هذا للتطبيق بحفظ الخلفية التي تختارها في صور جهازك."
       }
     },
     "android": {
       "package": "com.sharaf001.salatakprayer",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-foreground.png",
@@ -37,16 +49,6 @@
           "image": "./assets/images/icon.png",
           "imageWidth": 200,
           "resizeMode": "contain"
-        }
-      ],
-      [
-        "expo-media-library",
-        {
-          "photosPermission": "صلاتك يحتاج إلى الوصول إلى الصور لحفظ الخلفيات التي تختارها.",
-          "savePhotosPermission": "صلاتك يحتاج إلى إذن لحفظ الخلفيات في صور جهازك.",
-          "granularPermissions": [
-            "photo"
-          ]
         }
       ],
       [

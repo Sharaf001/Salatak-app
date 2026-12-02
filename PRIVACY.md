@@ -1,6 +1,6 @@
 # Salatak Privacy Policy
 
-**Effective date: October 18, 2026**
+**Effective date: December 2, 2026**
 
 Salatak Prayer Times ("Salatak", "we", or "us") is an Islamic companion app
 for prayer times, Quran reading, duas, azkar, qibla direction, Hijri dates,
@@ -15,11 +15,13 @@ uses and how it is handled.
   location.
 - **Notifications:** If you enable prayer notifications, the app uses the
   notification permission to schedule reminders on your device.
-- **Photos and media:** If you choose to save a wallpaper, the app requests
-  permission to save that selected image to your device's photo library.
-- **Audio streaming:** When you play Quran or dua audio, the selected audio
-  file is streamed from its third-party host. The app does not upload
-  recordings or microphone data; recording permission is disabled.
+- **Photos and media:** On Android, the system folder picker lets you choose
+  where to save a wallpaper. On iOS, the app requests permission to add the
+  selected image to your photo library. Salatak does not read or upload your
+  existing photos.
+- **Audio streaming:** When you play Quran audio, the selected audio file is
+  streamed from its third-party host. The app does not upload recordings or
+  microphone data; recording permission is disabled.
 - **Optional API requests:** If a hosted API is configured, the app may request
   remote religious content. The app does not require an account for local use.
 - **Optional crash diagnostics:** If Sentry is configured for a production
@@ -41,8 +43,9 @@ not sell personal data.
 
 The app may rely on platform services provided by Apple, Google, Expo, or
 your device manufacturer to deliver operating-system features such as
-location, notifications, photo-library access, and application distribution.
-Those services process data under their own privacy policies.
+location, notifications, the folder picker, photo-library saving, and
+application distribution. Those services process data under their own privacy
+policies.
 
 ## Children's privacy
 

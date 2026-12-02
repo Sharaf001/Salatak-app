@@ -18,6 +18,9 @@ means the asset is not approved for release.
 | Wallpaper `wp-4` | `artifacts/salatak/assets/wallpapers/wp-4.jpg` | Wikimedia Commons; details in `wallpaperCredits.ts` | CC BY-SA 4.0 | Pending | Pending | Not signed off |
 | Wallpaper `wp-5` | `artifacts/salatak/assets/wallpapers/wp-5.jpg` | Wikimedia Commons; details in `wallpaperCredits.ts` | Public domain | Pending | Pending | Not signed off |
 | Wallpaper `wp-6` | `artifacts/salatak/assets/wallpapers/wp-6.jpg` | Wikimedia Commons; details in `wallpaperCredits.ts` | CC0 1.0 | Pending | Pending | Not signed off |
+| Wallpaper `wp-7` | `artifacts/salatak/assets/wallpapers/wp-7.jpg` | Wikimedia Commons; Imam Ali Shrine 2026 | CC0 1.0 | Pending | Pending | Not signed off |
+| Wallpaper `wp-8` | `artifacts/salatak/assets/wallpapers/wp-8.jpg` | Wikimedia Commons; Imam Ali Mosque Najaf | Public domain | Pending | Pending | Not signed off |
+| Wallpaper `wp-9` | `artifacts/salatak/assets/wallpapers/wp-9.jpg` | Wikimedia Commons; Kaaba at night | CC0 1.0 | Pending | Pending | Not signed off |
 | App icon and adaptive icon | `artifacts/salatak/assets/images/` | Project artwork | Project-owned; confirm ownership | Pending | Pending | Not signed off |
 
 ## Release rule
@@ -28,13 +31,14 @@ ISO-8601 review date, and `Approved` after the review is complete.
 
 ## Bundle-size baseline
 
-Measured on 2026-11-11 from the checked-out app source:
+Measured on 2026-12-02 from the checked-out app source, excluding dependencies
+and generated output:
 
 | Component | Bytes | MiB |
 |---|---:|---:|
 | `quran-verses.json` | 1,373,293 | 1.31 |
-| Wallpapers | 2,624,614 | 2.50 |
-| Entire `artifacts/salatak` tree | 8,276,163 | 7.89 |
+| Wallpapers | 4,425,640 | 4.22 |
+| Entire `artifacts/salatak` tree | 9,230,681 | 8.80 |
 
 Record a new measurement in this table for every release and investigate
 unexpected increases before approval.

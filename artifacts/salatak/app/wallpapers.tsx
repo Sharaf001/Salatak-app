@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
-import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as FileSystem from 'expo-file-system/legacy';
 import { router, Stack } from 'expo-router';
@@ -12,9 +11,6 @@ import { ErrorFallback } from '@/components/ErrorFallback';
 import { useColors } from '@/hooks/useColors';
 
 const categories = ['الكل', 'المراقد المقدسة', 'أماكن مقدسة', 'مناسبات'];
-const isExpoGo =
-  Constants.appOwnership === 'expo' ||
-  Constants.executionEnvironment === 'storeClient';
 
 const WALLPAPER_SOURCES = {
   'wp-1': require('@/assets/wallpapers/wp-1.jpg'),
@@ -98,24 +94,12 @@ export default function WallpapersScreen() {
         setDownloadedIds((current) => new Set(current).add(id));
         return;
       }
-      if (Platform.OS === 'android' && isExpoGo) {
+      if (Platform.OS === 'android') {
         await saveToSelectedFolder();
         return;
       }
       const MediaLibrary = await import('expo-media-library');
-      let permission;
-      try {
-        permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        const isExpoGoMediaLibraryError =
-          Platform.OS === 'android' &&
-          errorMessage.includes('Expo Go') &&
-          errorMessage.includes('media library');
-        if (!isExpoGoMediaLibraryError) throw error;
-        await saveToSelectedFolder();
-        return;
-      }
+      const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
       if (!permission.granted) {
         Alert.alert('الإذن مطلوب', 'اسمح للتطبيق بالوصول إلى الصور لحفظ الخلفية.');
         return;
@@ -128,15 +112,7 @@ export default function WallpapersScreen() {
       Alert.alert('تم الحفظ', `تم حفظ «${title}» في صور جهازك.`);
     } catch (error) {
       console.error('Failed to download wallpaper:', error);
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      if (Platform.OS === 'android' && errorMessage.includes('Expo Go')) {
-        Alert.alert(
-          'الحفظ غير متاح في Expo Go',
-          'يتطلب الحفظ المباشر إلى صور الجهاز نسخة تطويرية أو منشورة من التطبيق. يمكنك تنزيل الخلفيات بعد تثبيت هذه النسخة.',
-        );
-      } else {
-        Alert.alert('تعذر الحفظ', 'تعذر حفظ الخلفية الآن. تحقق من أذونات الصور ومساحة التخزين ثم حاول مرة أخرى.');
-      }
+      Alert.alert('تعذر الحفظ', 'تعذر حفظ الخلفية الآن. تحقق من أذونات الصور ومساحة التخزين ثم حاول مرة أخرى.');
     } finally {
       setDownloadingId(null);
     }

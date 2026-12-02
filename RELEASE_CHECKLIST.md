@@ -2,10 +2,10 @@
 
 ## Automated gates
 
-- [ ] Typecheck
-- [ ] Tests
-- [ ] `expo-doctor`
-- [ ] `expo install --check`
+- [x] Typecheck
+- [x] Tests
+- [x] `expo-doctor`
+- [x] `expo install --check`
 - [ ] Preview EAS build succeeds
 - [ ] Every content/image/audio row in `CONTENT_LOG.md` has a named reviewer,
   ISO-8601 review date, and `Approved` status
@@ -30,7 +30,7 @@ mode on:
 Do not substitute simulators or emulators for the release device pass. The
 device matrix must be repeated for each release, including dark mode.
 
-Verify prayer notifications, location permission, Quran/dua streaming,
+Verify prayer notifications, location permission, Quran streaming,
 background playback, city search, Hijri offset, settings validation, and
 wallpaper saving.
 
@@ -62,8 +62,9 @@ Run a screen-reader pass on real devices with large text sizes enabled:
 - [ ] Google Play Data Safety answers include crash diagnostics and match the
   same behavior.
 - [ ] Recheck `PRIVACY.md` and `SOURCES.md`.
-- [ ] Obtain written redistribution permission for the dua recordings or
-  replace them with licensed audio before release.
+- [x] No Dua recordings are shipped or exposed in the app; see `SOURCES.md`.
+- [ ] Confirm Quran audio has a documented commercial redistribution license
+  or disable Quran streaming before release.
 - [ ] Confirm Neon password rotation, automated backups, and a recent restore
   drill against an isolated restore target.
 - [ ] Confirm the Neon password was rotated after the restore drill and the
