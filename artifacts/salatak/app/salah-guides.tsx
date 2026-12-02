@@ -141,12 +141,12 @@ export default function SalahGuidesScreen() {
         </Pressable>
 
         <View style={[styles.header, isArabic ? null : styles.rowEnglish]}>
-          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
-            <Feather name="book-open" size={20} color={colors.primary} />
-          </View>
           <View style={styles.headerCopy}>
             <Text style={[styles.eyebrow, { color: colors.deepMuted, textAlign: isArabic ? 'right' : 'left' }]}>{copy.eyebrow}</Text>
             <Text style={[styles.title, { color: colors.deep, textAlign: isArabic ? 'right' : 'left' }]}>{copy.title}</Text>
+          </View>
+          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="book-open" size={20} color={colors.primary} />
           </View>
         </View>
 
