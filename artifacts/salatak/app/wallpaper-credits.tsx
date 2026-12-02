@@ -35,11 +35,11 @@ export default function WallpaperCreditsScreen() {
           <Feather name="chevron-right" size={16} color="#6B7A74" />
           <Text style={styles.backText}>رجوع</Text>
         </Pressable>
-        <Text style={styles.eyebrow}>المصادر والتراخيص</Text>
-        <Text style={styles.title}>اعتمادات الخلفيات</Text>
+        <Text style={styles.eyebrow}>تراخيص الصور</Text>
+        <Text style={styles.title}>تراخيص الخلفيات</Text>
         <Text style={styles.intro}>
-          هذه الخلفيات نسخ مصغّرة مستضافة داخل التطبيق بدل تحميل الصور الأصلية
-          من Wikimedia Commons. اضغط على المصدر لفتح صفحة الملف الأصلية.
+          حقوق الاستخدام لكل خلفية موضحة أدناه. افتح بيانات الصورة أو نص
+          الترخيص الكامل لمزيد من التفاصيل.
         </Text>
         {wallpaperCredits.map((credit) => (
           <View key={credit.slug} style={styles.card}>
@@ -52,9 +52,7 @@ export default function WallpaperCreditsScreen() {
               style={styles.sourceButton}
             >
               <Feather name="external-link" size={14} color="#1F5A55" />
-              <Text style={styles.sourceText}>
-                صفحة الملف على Wikimedia Commons
-              </Text>
+              <Text style={styles.sourceText}>بيانات الصورة الأصلية</Text>
             </Pressable>
             <Pressable onPress={() => void Linking.openURL(credit.licenseUrl)}>
               <Text style={styles.licenseLink}>نص الترخيص الكامل</Text>

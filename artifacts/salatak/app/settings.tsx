@@ -104,7 +104,7 @@ export default function SettingsScreen() {
         </Section>
         <Section title={strings.aboutApp} colors={colors}>
           <Text style={[styles.about, { color: colors.mutedForeground }]}>صلاتك · مواقيت الصلاة والقرآن والأذكار</Text>
-          <Text style={[styles.about, { color: colors.mutedForeground }]}>المحتوى الديني من مصادره الموثقة، والتاريخ الهجري حساب تقريبي.</Text>
+          <Text style={[styles.about, { color: colors.mutedForeground }]}>التاريخ الهجري حساب تقريبي.</Text>
           <Text style={[styles.about, { color: colors.mutedForeground }]}>الإصدار {APP_VERSION}</Text>
           {PRIVACY_POLICY_URL && <Choice label="سياسة الخصوصية" value="فتح" onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} colors={colors} />}
           {SUPPORT_EMAIL && <Choice label="الدعم والخصوصية" value={SUPPORT_EMAIL} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} colors={colors} />}
@@ -118,7 +118,7 @@ export default function SettingsScreen() {
             }}
             colors={colors}
           />}
-          <Choice label="الاعتمادات والمصادر" value="عرض" onPress={() => router.push('/wallpaper-credits')} colors={colors} />
+          <Choice label="تراخيص الخلفيات" value="عرض" onPress={() => router.push('/wallpaper-credits')} colors={colors} />
           <Pressable onPress={() => Alert.alert('إعادة الإعدادات', 'هل تريد إعادة إعدادات الصلاة والعرض والتنبيهات؟', [{ text: 'إلغاء', style: 'cancel' }, { text: 'إعادة', style: 'destructive', onPress: state.resetSettings }])}><Text style={[styles.reset, { color: colors.primary }]}>إعادة الإعدادات</Text></Pressable>
         </Section>
       </ScrollView>

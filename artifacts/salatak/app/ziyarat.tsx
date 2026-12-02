@@ -44,10 +44,6 @@ export default function ZiyaratScreen() {
             <Text style={[styles.eyebrow, { color: colors.deepMuted }]}>سلامٌ وتقرّب</Text>
             <Text style={[styles.title, { color: colors.deep }]}>الزيارات</Text>
           </View>
-          <View style={[styles.notice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-            <Text style={[styles.noticeTitle, { color: colors.deep }]}>المصدر وحالة المراجعة</Text>
-            <Text style={[styles.noticeText, { color: colors.deepMuted }]}>ترتيب زيارات أيام الأسبوع من مفاتيح الجنان. النصوص المعروضة قيد مراجعة شخص مؤهل؛ راجع مرجعك قبل الاعتماد عليها.</Text>
-          </View>
           <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
             <Feather name="book-open" size={19} color={colors.primary} />
           </View>
@@ -98,7 +94,6 @@ export default function ZiyaratScreen() {
               <Text style={[styles.modalTitle, { color: colors.deep }]}>{selected?.title}</Text>
               <Text style={[styles.modalText, { color: colors.deepMuted }]}>{selected?.body || selected?.excerpt}</Text>
               {!selected?.body && <Text style={[styles.modalPending, { color: colors.mutedForeground }]}>النص الكامل غير متاح لهذا الإدخال.</Text>}
-              <Text style={[styles.modalSource, { color: colors.primary }]}>المصدر المنسوب: السجل العربي في ShiaCompanion، مع إحالة مفاتيح الجنان حيث ينطبق ذلك. المراجعة الدينية المؤهلة ما زالت مطلوبة.</Text>
             </ScrollView>
           </View>
         </View>
@@ -110,9 +105,6 @@ export default function ZiyaratScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 14 },
-  notice: { borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 16 },
-  noticeTitle: { textAlign: 'right', fontSize: 13, fontWeight: '700' },
-  noticeText: { textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 4 },
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginBottom: 10 },
   backText: { fontSize: 13, fontWeight: '600' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
@@ -135,5 +127,4 @@ const styles = StyleSheet.create({
   modalTitle: { textAlign: 'right', fontSize: 20, fontWeight: '700', marginTop: 8 },
   modalText: { textAlign: 'right', fontSize: 18, lineHeight: 34, marginTop: 18 },
   modalPending: { textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 14 },
-  modalSource: { textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 14 },
 });

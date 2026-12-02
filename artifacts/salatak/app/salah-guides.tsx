@@ -1,13 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useSalatak } from '@/providers/SalatakProvider';
 
 type GuideId = 'solar' | 'lunar' | 'night';
-type GuideSource = { label: string; url: string };
 type PrayerGuide = {
   id: GuideId;
   title: string;
@@ -15,15 +14,7 @@ type PrayerGuide = {
   summary: string;
   steps: string[];
   note?: string;
-  sources: GuideSource[];
 };
-
-const SOLAT_AL_AYAT_AR = 'https://www.sistani.org/arabic/book/23720/4665/';
-const SOLAT_AL_AYAT_EN = 'https://www.sistani.org/english/book/48/2274/';
-const NIGHT_PRAYER_AR = 'https://www.sistani.org/arabic/qa/0552/#6348';
-const NIGHT_PRAYER_EN = 'https://www.sistani.org/english/book/48/2215/';
-const NIGHT_PRAYER_TIME_EN = 'https://www.sistani.org/english/qa/01274/';
-const PRAYER_RECITATION_EN = 'https://www.sistani.org/english/book/48/2233/';
 
 function getGuides(isArabic: boolean): PrayerGuide[] {
   if (isArabic) {
@@ -35,11 +26,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
       'افعل في الركعة الثانية كما فعلت في الأولى: خمس ركوعات، ثم سجدتان.',
       'بعد السجدة الثانية، تشهّد وسلّم.',
     ];
-    const eclipseSources = [
-      { label: 'كيفية صلاة الآيات - مكتب السيد السيستاني', url: SOLAT_AL_AYAT_AR },
-      { label: 'متى تجب صلاة الآيات؟', url: 'https://www.sistani.org/arabic/book/19/8119/' },
-    ];
-
     return [
       {
         id: 'solar',
@@ -48,7 +34,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
         summary: 'تُصلّى صلاة الآيات عند كسوف الشمس، حتى لو كان جزئياً. طريقتها ركعتان، في كل ركعة خمسة ركوعات.',
         steps: eclipseSteps('كسوف الشمس'),
         note: 'هذه هي الطريقة التي تُقرأ فيها الحمد وسورة كاملة قبل كل ركوع. توجد أيضاً طريقة فقهية لتقسيم السورة بين الركوعات.',
-        sources: eclipseSources,
       },
       {
         id: 'lunar',
@@ -56,8 +41,7 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
         status: 'واجبة عند الخسوف',
         summary: 'تُصلّى صلاة الآيات عند خسوف القمر، حتى لو كان جزئياً. طريقتها مثل صلاة كسوف الشمس.',
         steps: eclipseSteps('خسوف القمر'),
-        note: 'ابدأ الصلاة أثناء الكسوف أو الخسوف. راجع فتوى مرجع تقليدك لتفاصيل الوقت والقضاء.',
-        sources: eclipseSources,
+        note: 'ابدأ الصلاة أثناء الكسوف أو الخسوف. قد تختلف بعض التفاصيل باختلاف مرجع التقليد.',
       },
       {
         id: 'night',
@@ -70,10 +54,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
           'صلِّ ركعة واحدة بنية الوتر: اقرأ الحمد، ويجوز قراءة سورة بعدها، ثم اقنت قبل الركوع. أتمّ الركوع والسجدتين، ثم تشهّد وسلّم.',
         ],
         note: 'قراءة سورة بعد الحمد ليست واجبة في الصلاة المستحبة. القنوت في الوتر مستحب، ولا يشترط فيه ذكر مخصوص. ويجوز عند ضيق الوقت الاقتصار على الشفع والوتر، أو الوتر وحدها.',
-        sources: [
-          { label: 'صلاة الليل - مكتب السيد السيستاني', url: NIGHT_PRAYER_AR },
-          { label: 'حكم قراءة السورة في الصلاة المستحبة - المصدر الرسمي', url: PRAYER_RECITATION_EN },
-        ],
       },
     ];
   }
@@ -86,11 +66,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
     'Perform the second rakʿah the same way: five rukūʿs, followed by two prostrations.',
     'After the second prostration, recite tashahhud and salām.',
   ];
-  const eclipseSources = [
-    { label: 'Ṣalāt al-Āyāt method — Sistani.org', url: SOLAT_AL_AYAT_EN },
-    { label: 'When Ṣalāt al-Āyāt is required', url: 'https://www.sistani.org/english/book/48/2273/' },
-  ];
-
   return [
     {
       id: 'solar',
@@ -99,7 +74,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
       summary: 'Ṣalāt al-Āyāt is performed for a solar eclipse, including a partial eclipse. It has two rakʿahs, each with five rukūʿs.',
       steps: eclipseSteps('solar eclipse'),
       note: 'This is the method of reciting al-Ḥamd and a complete surah before each rukūʿ. There is also a method that divides one surah across the rukūʿs.',
-      sources: eclipseSources,
     },
     {
       id: 'lunar',
@@ -107,8 +81,7 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
       status: 'Obligatory for an eclipse',
       summary: 'Ṣalāt al-Āyāt is performed for a lunar eclipse, including a partial eclipse. Its method is the same as for a solar eclipse.',
       steps: eclipseSteps('lunar eclipse'),
-      note: 'Begin the prayer during the eclipse. For timing and make-up details, consult the ruling of your marjaʿ.',
-      sources: eclipseSources,
+      note: 'Begin the prayer during the eclipse. Some details may differ by marjaʿ.',
     },
     {
       id: 'night',
@@ -121,11 +94,6 @@ function getGuides(isArabic: boolean): PrayerGuide[] {
         'Pray one rakʿah with the intention of Witr: recite al-Ḥamd (you may add a surah), then make qunūt before rukūʿ. Complete rukūʿ and two prostrations, followed by tashahhud and salām.',
       ],
       note: 'Reciting an additional surah is not required in recommended prayers. Qunūt in Witr is recommended; no specific wording is required. If time is short, one may pray only Shafʿ and Witr, or Witr alone.',
-      sources: [
-        { label: 'Recommended prayers — Sistani.org', url: NIGHT_PRAYER_EN },
-        { label: 'Night Prayer questions — Sistani.org', url: NIGHT_PRAYER_TIME_EN },
-        { label: 'Recitation in prayer — Sistani.org', url: PRAYER_RECITATION_EN },
-      ],
     },
   ];
 }
@@ -143,17 +111,15 @@ export default function SalahGuidesScreen() {
         back: 'رجوع',
         eyebrow: 'دليل الصلاة',
         title: 'كيف أُصلّي؟',
-        sourceNote: 'هذا شرح مختصر وفق الأحكام المنشورة لمكتب السيد السيستاني في الفقه الجعفري. قد تختلف بعض التفاصيل باختلاف مرجع التقليد؛ راجع فتوى مرجعك عند الحاجة.',
+        guidanceNote: 'قد تختلف بعض التفاصيل باختلاف مرجع التقليد.',
         steps: 'الخطوات',
-        sources: 'المصادر الفقهية',
       }
     : {
         back: 'Back',
         eyebrow: 'Prayer guide',
         title: 'How to pray',
-        sourceNote: 'A brief guide based on Jaʿfarī rulings published by the office of Sayyid al-Sistani. Some details may differ by marjaʿ; consult your own marjaʿ when needed.',
+        guidanceNote: 'Some details may differ by marjaʿ.',
         steps: 'Steps',
-        sources: 'Fiqh sources',
       };
 
   return (
@@ -184,9 +150,9 @@ export default function SalahGuidesScreen() {
           </View>
         </View>
 
-        <View style={[styles.sourceNote, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+        <View style={[styles.guidanceNote, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
           <Feather name="info" size={17} color={colors.primary} />
-          <Text style={[styles.sourceNoteText, { color: colors.deepMuted, textAlign: isArabic ? 'right' : 'left' }]}>{copy.sourceNote}</Text>
+          <Text style={[styles.guidanceNoteText, { color: colors.deepMuted, textAlign: isArabic ? 'right' : 'left' }]}>{copy.guidanceNote}</Text>
         </View>
 
         <View style={[styles.selector, isArabic ? null : styles.rowEnglish]}>
@@ -246,18 +212,6 @@ export default function SalahGuidesScreen() {
             </View>
           ) : null}
 
-          <Text style={[styles.sectionTitle, styles.sourcesTitle, { color: colors.deep, textAlign: isArabic ? 'right' : 'left' }]}>{copy.sources}</Text>
-          {guide.sources.map((source) => (
-            <Pressable
-              key={source.url}
-              accessibilityRole="link"
-              onPress={() => { void Linking.openURL(source.url); }}
-              style={[styles.sourceLink, isArabic ? null : styles.rowEnglish]}
-            >
-              <Feather name="external-link" size={15} color={colors.primary} />
-              <Text style={[styles.sourceLinkText, { color: colors.primary, textAlign: isArabic ? 'right' : 'left' }]}>{source.label}</Text>
-            </Pressable>
-          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -276,8 +230,8 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1 },
   eyebrow: { fontSize: 12 },
   title: { fontSize: 25, fontWeight: '700', marginTop: 3 },
-  sourceNote: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9, borderWidth: 1, borderRadius: 14, padding: 12 },
-  sourceNoteText: { flex: 1, fontSize: 12, lineHeight: 19 },
+  guidanceNote: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 9, borderWidth: 1, borderRadius: 14, padding: 12 },
+  guidanceNoteText: { flex: 1, fontSize: 12, lineHeight: 19 },
   selector: { flexDirection: 'row-reverse', gap: 8 },
   selectorButton: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   selectorText: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
@@ -296,7 +250,4 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, fontSize: 13, lineHeight: 21 },
   note: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, marginTop: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 19 },
-  sourcesTitle: { marginTop: 18, marginBottom: 8 },
-  sourceLink: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingVertical: 7 },
-  sourceLinkText: { flex: 1, fontSize: 12, lineHeight: 18, textDecorationLine: 'underline' },
 });

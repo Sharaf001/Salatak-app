@@ -102,7 +102,7 @@ export default function BookmarksScreen() {
                 key={item.id}
                 onPress={() => {
                   if (item.id.startsWith('surah-')) router.push({ pathname: '/(tabs)/quran', params: { surah: item.id } });
-                  else if (item.id.startsWith('dua-')) router.push(`/dua/${item.id.replace(/^dua-/, '')}`);
+                  else if (item.id.startsWith('dua-')) router.push({ pathname: '/dua/[id]', params: { id: item.id } });
                   else if (item.id.startsWith('ziyarat-')) router.push('/ziyarat');
                 }}
                 style={({ pressed }) => [styles.card, { backgroundColor: colors.card, borderColor: colors.border }, pressed && { opacity: 0.72 }]}

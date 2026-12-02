@@ -262,7 +262,6 @@ export default function HomeScreen() {
         <View style={[styles.quoteCard, { backgroundColor: colors.coral }]}>
           <Text style={styles.quoteMark}>"</Text>
           <Text style={styles.quoteText}>ألا بذكر الله تطمئن القلوب</Text>
-          <Text style={styles.quoteSource}>الرعد · ٢٨</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -325,5 +324,4 @@ const styles = StyleSheet.create({
   quoteCard: { borderRadius: 18, padding: 16, marginTop: 14, minHeight: 106, justifyContent: 'center' },
   quoteMark: { color: '#F6C7B8', position: 'absolute', top: 3, left: 14, fontSize: 42, fontWeight: '700' },
   quoteText: { color: '#FFF9ED', fontSize: 20, fontWeight: '600', textAlign: 'right', marginTop: 4 },
-  quoteSource: { color: '#FAD4C8', fontSize: 11, textAlign: 'right', marginTop: 7 },
 });

@@ -9,7 +9,6 @@ import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWallpapers } from '@workspace/api-client-react';
 import { ErrorFallback } from '@/components/ErrorFallback';
-import { wallpaperCredits } from '@/data/wallpaperCredits';
 import { useColors } from '@/hooks/useColors';
 
 const categories = ['الكل', 'المراقد المقدسة', 'مناسبات'];
@@ -95,14 +94,8 @@ export default function WallpapersScreen() {
             <Text style={[styles.eyebrow, { color: colors.deepMuted }]}>معرض الصور</Text>
             <Text style={[styles.title, { color: colors.deep }]}>الخلفيات</Text>
           </View>
-          <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="عرض اعتمادات الخلفيات" onPress={() => router.push('/wallpaper-credits')} style={[styles.creditsButton, { backgroundColor: colors.secondary }]}>
-              <Feather name="info" size={14} color={colors.primary} />
-              <Text style={[styles.creditsText, { color: colors.primary }]}>اعتمادات ({wallpaperCredits.length})</Text>
-            </Pressable>
-            <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
-              <Feather name="image" size={19} color={colors.primary} />
-            </View>
+          <View style={[styles.headerIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="image" size={19} color={colors.primary} />
           </View>
         </View>
 
@@ -146,9 +139,6 @@ const styles = StyleSheet.create({
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginBottom: 10 },
   backText: { fontSize: 13, fontWeight: '600', color: '#6B7A74' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  creditsButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12, backgroundColor: '#E4EEE9' },
-  creditsText: { color: '#1F5A55', fontSize: 11, fontWeight: '600' },
   eyebrow: { textAlign: 'right', fontSize: 12, color: '#376762' },
   title: { fontSize: 28, fontWeight: '700', textAlign: 'right', marginTop: 6, color: '#173B3A' },
   headerIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E4EEE9' },

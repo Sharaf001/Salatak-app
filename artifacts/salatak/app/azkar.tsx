@@ -35,10 +35,6 @@ export default function AzkarScreen() {
             <Text style={[styles.eyebrow, { color: colors.deepMuted }]}>ذِكر دائم</Text>
             <Text style={[styles.title, { color: colors.deep }]}>الأذكار</Text>
           </View>
-          <View style={[styles.notice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-            <Text style={[styles.noticeTitle, { color: colors.deep }]}>المصدر وحالة المراجعة</Text>
-            <Text style={[styles.noticeText, { color: colors.deepMuted }]}>المصادر المنسوبة: القرآن الكريم ومراجع الأذكار في al-islam.org. هذه النصوص قيد مراجعة شخص مؤهل، فلا تُعرض كمحتوى موثّق بعد.</Text>
-          </View>
           <View style={[styles.headerIcon, { backgroundColor: '#F3E5C5' }]}>
             <Feather name="sun" size={19} color={colors.accentForeground} />
           </View>
@@ -103,9 +99,6 @@ export default function AzkarScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 14 },
-  notice: { borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 16 },
-  noticeTitle: { textAlign: 'right', fontSize: 13, fontWeight: '700' },
-  noticeText: { textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 4 },
   backRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginBottom: 10 },
   backText: { fontSize: 13, fontWeight: '600' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },

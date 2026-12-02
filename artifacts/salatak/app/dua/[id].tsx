@@ -5,15 +5,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDuas } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
-import { FALLBACK_DUAS } from '@/data/religious-content';
+import { FALLBACK_DUAS, normalizeDuaSlug } from '@/data/religious-content';
 
 export default function DuaReaderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data } = useDuas();
-  const fallback = FALLBACK_DUAS.find((item) => item.id === id);
-  const remote = data?.find((item) => item.slug === id);
+  const duaSlug = normalizeDuaSlug(id);
+  const fallback = FALLBACK_DUAS.find((item) => item.id === duaSlug);
+  const remote = data?.find((item) => item.slug === duaSlug);
   const title = remote?.title ?? fallback?.title ?? 'الدعاء';
   const body = remote?.body && remote.body.length > 200 ? remote.body : fallback?.body ?? remote?.body ?? '';
   return (

@@ -8,6 +8,10 @@ export type ReligiousContent = {
   count?: string;
 };
 
+export function normalizeDuaSlug(id: string): string {
+  return id.startsWith('dua-') ? id : `dua-${id}`;
+}
+
 const BASE_DUAS: ReligiousContent[] = [
   { id: 'dua-morning', category: 'الصباح', title: 'دعاء الصباح', body: 'اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت وإليك النشور.', count: 'مرة واحدة' },
   { id: 'dua-rizq', category: 'الصباح', title: 'طلب الرزق', body: 'اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً.', count: '٣ مرات' },

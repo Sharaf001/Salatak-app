@@ -46,7 +46,6 @@ export default function DuasScreen() {
         <View style={[styles.introCard, { backgroundColor: colors.strongSurface }]}>
           <Text style={styles.introArabic}>وَاذْكُر رَّبَّكَ إِذَا نَسِيتَ</Text>
           <Text style={styles.introTranslation}>واجعل لسانك عامراً بذكر الله</Text>
-          <View style={styles.introFooter}><Feather name="sun" size={14} color="#E8C77D" /><Text style={styles.introSource}>الكهف · ٢٤</Text></View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.filters, { flexDirection: 'row-reverse' }]}>
           {categories.map((category) => (
@@ -93,11 +92,9 @@ const styles = StyleSheet.create({
   eyebrow: { textAlign: 'right', fontSize: 12 },
   title: { fontSize: 28, fontWeight: '700', textAlign: 'right', marginTop: 6 },
   headerIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  introCard: { borderRadius: 21, padding: 18, minHeight: 130 },
+  introCard: { borderRadius: 21, padding: 18, minHeight: 108 },
   introArabic: { color: '#FFF9ED', fontSize: 21, lineHeight: 34, textAlign: 'right', fontWeight: '600' },
   introTranslation: { color: '#B6D2CB', fontSize: 12, textAlign: 'right', marginTop: 8 },
-  introFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16 },
-  introSource: { color: '#D7A84C', fontSize: 11 },
   filters: { gap: 8, paddingVertical: 18 },
   filter: { paddingHorizontal: 16, height: 35, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },
   filterText: { fontSize: 12, fontWeight: '600' },

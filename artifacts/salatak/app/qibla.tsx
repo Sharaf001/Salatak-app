@@ -120,12 +120,12 @@ export default function QiblaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 14 },
-  backRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 },
+  backRow: { flexDirection: 'row-reverse', alignItems: 'center', alignSelf: 'flex-end', gap: 4 },
   backText: { fontSize: 13 },
-  header: { alignItems: 'center', marginTop: 32 },
-  eyebrow: { fontSize: 13 },
-  title: { fontSize: 30, fontWeight: '700', marginTop: 5 },
-  subtitle: { fontSize: 12, marginTop: 8, textAlign: 'center' },
+  header: { alignItems: 'stretch', marginTop: 32 },
+  eyebrow: { fontSize: 13, textAlign: 'right' },
+  title: { fontSize: 30, fontWeight: '700', marginTop: 5, textAlign: 'right' },
+  subtitle: { fontSize: 12, marginTop: 8, textAlign: 'right' },
   compass: {
     width: 270,
     height: 270,
