@@ -11,6 +11,8 @@ import {
   useWindowDimensions,
   Alert,
   Share,
+  Animated,
+  Platform,
   type LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -232,6 +234,7 @@ type MushafPageViewProps = {
   height: number;
   surahs: Array<{ id: string; name: string }>;
   preferredTextSize: number;
+  scrollX: Animated.Value;
   onVersePress: (surahNumber: number, ayahNumber: number, verse: string) => void;
 };
 
@@ -243,6 +246,7 @@ const MushafPageView = React.memo(function MushafPageView({
   height,
   surahs,
   preferredTextSize,
+  scrollX,
   onVersePress,
 }: MushafPageViewProps) {
   const colors = useColors();
@@ -309,6 +313,11 @@ const MushafPageView = React.memo(function MushafPageView({
     fitTextToAvailableHeight();
   }, [fitKey, fitTextToAvailableHeight]);
   const lineHeight = Math.round(fontSize * MUSHAF_LINE_HEIGHT_RATIO);
+  const pageRotation = scrollX.interpolate({
+    inputRange: [(page - 2) * width, (page - 1) * width, page * width],
+    outputRange: ['8deg', '0deg', '-8deg'],
+    extrapolate: 'clamp',
+  });
   const segments = useMemo(() => {
     const result: QuranPageEntry[][] = [];
     entries.forEach((entry) => {
@@ -327,7 +336,7 @@ const MushafPageView = React.memo(function MushafPageView({
     ? surahs.find((surah) => Number(surah.id.replace('surah-', '')) === nextPageFirstEntry.surah)
     : undefined;
   return (
-    <View
+    <Animated.View
       style={[
         styles.mushafPage,
         {
@@ -336,6 +345,7 @@ const MushafPageView = React.memo(function MushafPageView({
           marginHorizontal: 12,
           backgroundColor: '#F4F1E5',
           borderWidth: 0,
+          transform: [{ perspective: 1200 }, { rotateY: pageRotation }],
         },
       ]}
     >
@@ -400,7 +410,7 @@ const MushafPageView = React.memo(function MushafPageView({
           <Text style={styles.mushafSurahFooterText}>سورة {nextSurah.name}</Text>
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 });
 
@@ -414,7 +424,12 @@ export default function QuranScreen() {
   const [currentPage, setCurrentPage] = useState(1);
   const [readerHeight, setReaderHeight] = useState(0);
   const readerListRef = useRef<FlatList<number>>(null);
+  const readerScrollX = useRef(new Animated.Value(0)).current;
   const { width: windowWidth } = useWindowDimensions();
+  const onMushafScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { x: readerScrollX } } }],
+    { useNativeDriver: Platform.OS !== 'web' },
+  ), [readerScrollX]);
   const onReaderLayout = useCallback((event: LayoutChangeEvent) => {
     setReaderHeight(event.nativeEvent.layout.height);
   }, []);
@@ -594,9 +609,10 @@ export default function QuranScreen() {
       height={Math.max(readerHeight - 24, 360)}
       surahs={surahs}
       preferredTextSize={quranTextSize}
+      scrollX={readerScrollX}
       onVersePress={openVerseActions}
     />
-  ), [openVerseActions, quranTextSize, readerHeight, surahs, windowWidth]);
+  ), [openVerseActions, quranTextSize, readerHeight, readerScrollX, surahs, windowWidth]);
   const getMushafItemLayout = useCallback((_data: Readonly<ArrayLike<number>> | undefined, index: number) => ({
     length: windowWidth,
     offset: index * windowWidth,
@@ -638,16 +654,19 @@ export default function QuranScreen() {
               </View>
             </View>
           </View>
-          <FlatList<number>
+          <Animated.FlatList<number>
             ref={readerListRef}
             onLayout={onReaderLayout}
             data={MUSHAF_PAGE_NUMBERS}
             horizontal
             inverted
             pagingEnabled
+            disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
             snapToInterval={windowWidth}
-            decelerationRate="fast"
+            decelerationRate="normal"
+            onScroll={onMushafScroll}
+            scrollEventThrottle={16}
             initialScrollIndex={0}
             getItemLayout={getMushafItemLayout}
             initialNumToRender={2}
