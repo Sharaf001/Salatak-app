@@ -73,7 +73,16 @@
     },
     "extra": {
       "privacyPolicyUrl": "https://github.com/Sharaf001/Salatak-app/blob/main/PRIVACY.md",
-      "supportEmail": "salatak005@gmail.com"
-    }
+      "supportEmail": "salatak005@gmail.com",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "85af803f-7bba-4792-b2c1-bdaf7d6d2dc9"
+      }
+    },
+    "owner": "mhmdsharaf001"
   }
 }

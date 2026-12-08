@@ -30,9 +30,19 @@ mode on:
 Do not substitute simulators or emulators for the release device pass. The
 device matrix must be repeated for each release, including dark mode.
 
-Verify prayer notifications, location permission, Quran streaming,
-background playback, city search, Hijri offset, settings validation, and
-wallpaper saving.
+On real devices, verify:
+
+- [ ] Prayer notifications arrive at the scheduled time in an installed
+  development or preview build. Android Expo Go does not include the native
+  notifications module, so its “not available” message is expected.
+- [x] Foreground location permission works and location-based prayer times
+  update correctly.
+- [x] Qibla direction and compass calibration work in multiple locations.
+- [x] Quran audio continues when the screen is locked, including pause/resume
+  from the lock screen.
+- [x] Wallpaper saving works on Android through the system folder picker and
+  on iOS through photo-library saving.
+- [x] City search, Hijri offset, and settings validation work.
 
 ## Tab bar validation
 
@@ -69,10 +79,18 @@ Run a screen-reader pass on real devices with large text sizes enabled:
   drill against an isolated restore target.
 - [ ] Confirm the Neon password was rotated after the restore drill and the
   deployment secret was updated.
-- [ ] Confirm Sentry source maps uploaded using the EAS secret token.
+- [ ] Configure Sentry in EAS with `SENTRY_ORG`, `SENTRY_PROJECT`,
+  `SENTRY_AUTH_TOKEN`, and `EXPO_PUBLIC_SENTRY_DSN`; confirm source maps
+  uploaded. If source-map upload must be deferred, set
+  `SENTRY_DISABLE_AUTO_UPLOAD=true` in EAS and document that crash reports
+  will not have readable source locations until upload is restored.
 - [ ] Trigger a non-production test crash and verify it arrives in Sentry with
   readable source locations.
 - [ ] Confirm API uptime alerts and EAS credential backups are active.
+- [ ] Run `eas init` while authenticated to link the Expo project, then set
+  `EXPO_PUBLIC_EAS_PROJECT_ID` in the EAS build/update environment. Verify
+  `expo config --type public` contains the matching `extra.eas.projectId` and
+  `updates.url`.
 
 ## Merge protection
 
