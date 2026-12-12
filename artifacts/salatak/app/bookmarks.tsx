@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors';
 import { useSalatak } from '@/providers/SalatakProvider';
 import { FALLBACK_DUAS, FALLBACK_ZIYARAT } from '@/data/religious-content';
+import { getQuranVerseBookmark } from '@/data/quran-verse-bookmarks';
 
 type BookmarkItem = {
   id: string;
@@ -15,6 +16,10 @@ type BookmarkItem = {
   excerpt: string;
   icon: React.ComponentProps<typeof Feather>['name'];
 };
+
+function toArabicDigits(value: number): string {
+  return String(value).replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+}
 
 function fallbackForId(id: string): BookmarkItem {
   const surahNumber = id.match(/^surah-(\d+)$/)?.[1];
@@ -63,8 +68,21 @@ export default function BookmarksScreen() {
         });
       }
     });
+    bookmarks.forEach((id) => {
+      const verseBookmark = getQuranVerseBookmark(id);
+      if (!verseBookmark) return;
+      const { surahNumber, ayahNumber, verse } = verseBookmark;
+      const surah = surahs?.find((item) => item.slug === `surah-${surahNumber}`);
+      items.set(id, {
+        id,
+        title: `سورة ${surah?.name ?? `رقم ${toArabicDigits(surahNumber)}`} · آية ${toArabicDigits(ayahNumber)}`,
+        subtitle: 'القرآن الكريم',
+        excerpt: verse,
+        icon: 'book',
+      });
+    });
     return items;
-  }, [duas, surahs, ziyarat]);
+  }, [bookmarks, duas, surahs, ziyarat]);
 
   const savedItems = bookmarks.map((id) => itemsById.get(id) ?? fallbackForId(id));
 
@@ -102,7 +120,18 @@ export default function BookmarksScreen() {
                 key={item.id}
                 onPress={() => {
                   if (item.id.startsWith('surah-')) router.push({ pathname: '/(tabs)/quran', params: { surah: item.id } });
-                  else if (item.id.startsWith('dua-')) router.push({ pathname: '/dua/[id]', params: { id: item.id } });
+                  else if (item.id.startsWith('quran-verse-')) {
+                    const verseBookmark = getQuranVerseBookmark(item.id);
+                    if (verseBookmark) {
+                      router.push({
+                        pathname: '/(tabs)/quran',
+                        params: {
+                          surah: `surah-${verseBookmark.surahNumber}`,
+                          ayah: String(verseBookmark.ayahNumber),
+                        },
+                      });
+                    }
+                  } else if (item.id.startsWith('dua-')) router.push({ pathname: '/dua/[id]', params: { id: item.id } });
                   else if (item.id.startsWith('ziyarat-')) router.push('/ziyarat');
                 }}
                 style={({ pressed }) => [styles.card, { backgroundColor: colors.card, borderColor: colors.border }, pressed && { opacity: 0.72 }]}

@@ -12,6 +12,7 @@ import {
   Alert,
   Share,
   Animated,
+  I18nManager,
   Platform,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -28,6 +29,7 @@ import { useSurahs } from '@workspace/api-client-react';
 import quranVerses from '@/data/quran-verses.json';
 import quranPages from '@/data/quran-pages.json';
 import { setQuranReaderActive } from '@/data/quran-reader-state';
+import { getQuranPageForVerse } from '@/data/quran-verse-bookmarks';
 import { useColors } from '@/hooks/useColors';
 import { useSalatak } from '@/providers/SalatakProvider';
 
@@ -418,7 +420,7 @@ export default function QuranScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { toggleBookmark, isBookmarked, lastReadSurah, lastReadVerse, setLastReadSurah, setLastReadVerse, quranTextSize } = useSalatak();
-  const { surah: requestedSurah } = useLocalSearchParams<{ surah?: string }>();
+  const { surah: requestedSurah, ayah: requestedAyah } = useLocalSearchParams<{ surah?: string; ayah?: string }>();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -500,7 +502,11 @@ export default function QuranScreen() {
       .map(Number)
       .find((page) => QURAN_PAGES.pages[String(page)].some((entry) => entry.surah === surahNumber));
     let targetPage = firstPage ?? 1;
-    if (resumeVerse > 0) {
+    const requestedAyahNumber = Number(requestedAyah);
+    if (Number.isInteger(requestedAyahNumber) && requestedAyahNumber > 0) {
+      const requestedPage = getQuranPageForVerse(surahNumber, requestedAyahNumber);
+      if (requestedPage) targetPage = requestedPage;
+    } else if (resumeVerse > 0) {
       const resumePage = Object.keys(QURAN_PAGES.pages)
         .map(Number)
         .find((page) => QURAN_PAGES.pages[String(page)].some((entry) =>
@@ -512,7 +518,7 @@ export default function QuranScreen() {
     requestAnimationFrame(() => {
       readerListRef.current?.scrollToIndex({ index: targetPage - 1, animated: false });
     });
-  }, [selectedId]);
+  }, [requestedAyah, selectedId]);
   const onViewableItemsChanged = useCallback(({ viewableItems }: {
     viewableItems: Array<{ index?: number | null; item?: number }>;
     changed: Array<{ index?: number | null }>;
@@ -659,7 +665,7 @@ export default function QuranScreen() {
             onLayout={onReaderLayout}
             data={MUSHAF_PAGE_NUMBERS}
             horizontal
-            inverted
+            inverted={!I18nManager.isRTL}
             pagingEnabled
             disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
