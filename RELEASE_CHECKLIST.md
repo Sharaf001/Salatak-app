@@ -11,10 +11,12 @@
   ISO-8601 review date, and `Approved` status
 - [ ] Preview-channel EAS Update deployed and smoke-tested before production
 - [ ] Store screenshots and Arabic/English descriptions prepared
-- [ ] Public HTTPS privacy-policy page is hosted independently of this
-  repository and reachable without sign-in
-- [ ] The same privacy-policy URL is entered in both store consoles and linked
-  from an easily accessible place inside the app
+- [x] Public HTTPS privacy-policy page is hosted independently of this
+  repository and reachable without sign-in:
+  https://salatak-prayer-times-privacy.expo.app
+- [x] The privacy-policy URL is accessible inside the app
+- [ ] Enter `https://salatak-prayer-times-privacy.expo.app` in both store
+  consoles
 - [ ] Store listing includes privacy labels, age rating, screenshots, and
   Arabic/English descriptions
 - [ ] Record the release bundle size and compare it with the baseline in

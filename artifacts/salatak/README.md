@@ -9,7 +9,8 @@ The native application identifiers are:
 - iOS: `com.sharaf001.salatakprayer`
 - Android: `com.sharaf001.salatakprayer`
 
-The store privacy policy is available at
+The [public privacy policy](https://salatak-prayer-times-privacy.expo.app) is
+available independently of this repository. Its source is
 [PRIVACY.md](../../PRIVACY.md). The EAS build profiles are defined in
 [`eas.json`](./eas.json).
 

@@ -52,6 +52,24 @@ const MUSHAF_REFERENCE_FONT_SIZE = 19;
 const MUSHAF_BOTTOM_SAFETY_PX = 8;
 const MUSHAF_LINE_HEIGHT_RATIO = 1.45;
 const MUSHAF_PAGE_NUMBERS = Array.from({ length: QURAN_PAGES.pageCount }, (_, index) => index + 1);
+const MUSHAF_PALETTES = {
+  sepia: {
+    background: '#F4F1E5',
+    text: '#241F18',
+    secondaryText: '#68756A',
+    marker: '#6E8F67',
+    footerBorder: '#78938D',
+    footerText: '#315D59',
+  },
+  night: {
+    background: '#171B1A',
+    text: '#F2EADC',
+    secondaryText: '#B4AA96',
+    marker: '#B9D99B',
+    footerBorder: '#45534D',
+    footerText: '#C7D6C9',
+  },
+} as const;
 const getMushafKey = (page: number) => `quran-page-${page}`;
 const PLACEHOLDER_READER_VERSES = [
   'تعذر تحميل نص هذه السورة. تحقق من ملف بيانات القرآن.',
@@ -236,6 +254,7 @@ type MushafPageViewProps = {
   height: number;
   surahs: Array<{ id: string; name: string }>;
   preferredTextSize: number;
+  theme: keyof typeof MUSHAF_PALETTES;
   scrollX: Animated.Value;
   onVersePress: (surahNumber: number, ayahNumber: number, verse: string) => void;
 };
@@ -248,10 +267,12 @@ const MushafPageView = React.memo(function MushafPageView({
   height,
   surahs,
   preferredTextSize,
+  theme,
   scrollX,
   onVersePress,
 }: MushafPageViewProps) {
   const colors = useColors();
+  const palette = MUSHAF_PALETTES[theme];
   const pageCharacterCount = entries.reduce(
     (total, entry) => total + (QURAN_VERSES[String(entry.surah)]?.[entry.ayah - 1]?.length ?? 0),
     0,
@@ -355,7 +376,7 @@ const MushafPageView = React.memo(function MushafPageView({
           width: width - 24,
           height,
           marginHorizontal: 12,
-          backgroundColor: '#F4F1E5',
+          backgroundColor: palette.background,
           borderWidth: 0,
           opacity: pageOpacity,
           transform: [{ perspective: 1200 }, { rotateY: pageRotation }, { scale: pageScale }],
@@ -363,8 +384,8 @@ const MushafPageView = React.memo(function MushafPageView({
       ]}
     >
       <View style={[styles.mushafPageMeta, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.mushafMetaText, { color: colors.gold }]}>الجزء {toArabicDigits(juz)}</Text>
-        <Text style={[styles.mushafMetaText, { color: colors.deepMuted }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(pageCount)}</Text>
+        <Text style={[styles.mushafMetaText, { color: palette.marker }]}>الجزء {toArabicDigits(juz)}</Text>
+        <Text style={[styles.mushafMetaText, { color: palette.secondaryText }]}>صفحة {toArabicDigits(page)} / {toArabicDigits(pageCount)}</Text>
       </View>
       <View style={styles.mushafTextArea} onLayout={onTextAreaLayout}>
         <View
@@ -379,18 +400,18 @@ const MushafPageView = React.memo(function MushafPageView({
               <View key={`${page}-${surahNumber}-${segmentIndex}`}>
                 {startsSurah ? (
                   <View style={styles.surahBanner}>
-                    <Text style={[styles.surahBannerText, { color: '#000000' }]}>{surah?.name ?? ''}</Text>
+                    <Text style={[styles.surahBannerText, { color: palette.text }]}>{surah?.name ?? ''}</Text>
                   </View>
                 ) : null}
                 {startsSurah && surahNumber !== 9 && surahNumber !== 1 ? (
-                  <Text style={[styles.basmalaOnPage, { color: '#000000' }]}>{BASMALA_TEXT}</Text>
+                  <Text style={[styles.basmalaOnPage, { color: palette.text }]}>{BASMALA_TEXT}</Text>
                 ) : null}
                 <Text
                   style={[
                     styles.mushafText,
                     page === 1 ? styles.mushafOpeningText : undefined,
                     {
-                      color: '#000000',
+                      color: palette.text,
                       fontSize,
                       lineHeight,
                     },
@@ -405,9 +426,9 @@ const MushafPageView = React.memo(function MushafPageView({
                       <Text
                         key={`${surahNumber}:${entry.ayah}`}
                         onPress={() => onVersePress(surahNumber, entry.ayah, verse)}
-                        style={{ color: '#000000' }}
+                        style={{ color: palette.text }}
                       >
-                        {verse.trim()} <Text style={{ color: '#6E8F67', fontWeight: '700' }}>﴿{toArabicDigits(entry.ayah)}﴾</Text>
+                        {verse.trim()} <Text style={{ color: palette.marker, fontWeight: '700' }}>﴿{toArabicDigits(entry.ayah)}﴾</Text>
                         {verseIndex < segment.length - 1 ? '  ' : ''}
                       </Text>
                     );
@@ -419,8 +440,8 @@ const MushafPageView = React.memo(function MushafPageView({
         </View>
       </View>
       {nextSurah ? (
-        <View style={styles.mushafSurahFooter}>
-          <Text style={styles.mushafSurahFooterText}>سورة {nextSurah.name}</Text>
+        <View style={[styles.mushafSurahFooter, { borderTopColor: palette.footerBorder }]}>
+          <Text style={[styles.mushafSurahFooterText, { color: palette.footerText }]}>سورة {nextSurah.name}</Text>
         </View>
       ) : null}
     </Animated.View>
@@ -435,6 +456,7 @@ export default function QuranScreen() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [mushafTheme, setMushafTheme] = useState<keyof typeof MUSHAF_PALETTES>('sepia');
   const [readerHeight, setReaderHeight] = useState(0);
   const readerListRef = useRef<FlatList<number>>(null);
   const pendingPageRef = useRef<number | null>(null);
@@ -634,10 +656,11 @@ export default function QuranScreen() {
       height={Math.max(readerHeight - 24, 360)}
       surahs={surahs}
       preferredTextSize={quranTextSize}
+      theme={mushafTheme}
       scrollX={readerScrollX}
       onVersePress={openVerseActions}
     />
-  ), [openVerseActions, quranTextSize, readerHeight, readerScrollX, surahs, windowWidth]);
+  ), [mushafTheme, openVerseActions, quranTextSize, readerHeight, readerScrollX, surahs, windowWidth]);
   const getMushafItemLayout = useCallback((_data: Readonly<ArrayLike<number>> | undefined, index: number) => ({
     length: windowWidth,
     offset: index * windowWidth,
@@ -676,6 +699,15 @@ export default function QuranScreen() {
                 <Pressable accessibilityRole="button" accessibilityLabel="الصفحة السابقة" disabled={currentPage <= 1} onPress={() => navigateToPage(-1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-right" size={17} color={currentPage <= 1 ? colors.deepMuted : colors.gold} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={audioStatus.playing ? 'إيقاف تلاوة الصفحة' : audioLoading ? 'جارٍ تحميل التلاوة' : 'تشغيل تلاوة الصفحة'} onPress={() => { if (audioStatus.playing) audioPlaylist.pause(); else void playRecitation(); }} hitSlop={8}><Feather name={audioStatus.playing ? 'pause' : audioLoading ? 'loader' : 'volume-2'} size={19} color={colors.gold} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="الصفحة التالية" disabled={currentPage >= QURAN_PAGES.pageCount} onPress={() => navigateToPage(1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-left" size={17} color={currentPage >= QURAN_PAGES.pageCount ? colors.deepMuted : colors.gold} /></Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={mushafTheme === 'night' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الليلي'}
+                  onPress={() => setMushafTheme((theme) => theme === 'night' ? 'sepia' : 'night')}
+                  hitSlop={8}
+                  style={styles.pageNavButton}
+                >
+                  <Feather name={mushafTheme === 'night' ? 'sun' : 'moon'} size={17} color={colors.gold} />
+                </Pressable>
               </View>
             </View>
           </View>

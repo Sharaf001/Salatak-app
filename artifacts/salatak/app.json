@@ -73,6 +73,7 @@
       "reactCompiler": true
     },
     "extra": {
+      "privacyPolicyUrl": "https://salatak-prayer-times-privacy.expo.app",
       "supportEmail": "salatak005@gmail.com",
       "router": {
         "asyncRoutes": {
