@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { getLocales } from 'expo-localization';
+import { Appearance } from 'react-native';
 import type { PrayerId, PrayerMethod } from '@/hooks/usePrayerTimes';
 import type { AppLanguage } from '@/data/strings';
 
@@ -8,6 +9,8 @@ const STORAGE_KEY = '@salatak/state';
 const MIN_NOTIFICATION_LEAD_MINUTES = 0;
 const MAX_NOTIFICATION_LEAD_MINUTES = 60;
 const PRAYER_IDS: PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type SalatakState = {
   completedPrayers: Record<string, boolean>;
@@ -30,6 +33,7 @@ export type SalatakState = {
   prayerNotifications: Record<PrayerId, boolean>;
   notificationLeadMinutes: number;
   appLanguage: AppLanguage;
+  themePreference: ThemePreference;
 };
 
 type SalatakContextValue = SalatakState & {
@@ -57,6 +61,7 @@ type SalatakContextValue = SalatakState & {
   setPrayerNotification: (prayer: PrayerId, enabled: boolean) => void;
   setNotificationLeadMinutes: (minutes: number) => void;
   setAppLanguage: (language: AppLanguage) => void;
+  setThemePreference: (preference: ThemePreference) => void;
   resetSettings: () => void;
 };
 
@@ -81,6 +86,7 @@ const initialState: SalatakState = {
   prayerNotifications: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   notificationLeadMinutes: 0,
   appLanguage: getLocales()[0]?.languageCode === 'en' ? 'en' : 'ar',
+  themePreference: 'system',
 };
 
 const SalatakContext = createContext<SalatakContextValue | null>(null);
@@ -118,6 +124,10 @@ export function SalatakProvider({ children }: { children: React.ReactNode }) {
     }, 60_000);
     return () => clearInterval(timer);
   }, [isReady]);
+
+  useEffect(() => {
+    Appearance.setColorScheme(state.themePreference === 'system' ? 'auto' : state.themePreference);
+  }, [state.themePreference]);
 
   const persist = (next: SalatakState) => {
     const sanitized = sanitizeState(next);
@@ -171,6 +181,7 @@ export function SalatakProvider({ children }: { children: React.ReactNode }) {
       setPrayerNotification: (prayer, enabled) => persist({ ...state, prayerNotifications: { ...state.prayerNotifications, [prayer]: enabled } }),
       setNotificationLeadMinutes: (notificationLeadMinutes) => persist({ ...state, notificationLeadMinutes: normalizeNotificationLeadMinutes(notificationLeadMinutes) }),
       setAppLanguage: (appLanguage) => persist({ ...state, appLanguage }),
+      setThemePreference: (themePreference) => persist({ ...state, themePreference }),
       resetSettings: () => persist({ ...state, ...settingsDefaults }),
     }),
     [isReady, state],
@@ -189,6 +200,7 @@ const settingsDefaults = {
   prayerNotifications: initialState.prayerNotifications,
   notificationLeadMinutes: initialState.notificationLeadMinutes,
   appLanguage: initialState.appLanguage,
+  themePreference: initialState.themePreference,
 };
 
 function getDayKey(date: Date): string {
@@ -242,6 +254,9 @@ function sanitizeState(value: unknown): SalatakState {
     prayerNotifications: booleanRecordWithDefaults(saved.prayerNotifications, initialState.prayerNotifications),
     notificationLeadMinutes: normalizeNotificationLeadMinutes(numberValue(saved.notificationLeadMinutes, initialState.notificationLeadMinutes)),
     appLanguage: saved.appLanguage === 'en' ? 'en' : 'ar',
+    themePreference: saved.themePreference === 'light' || saved.themePreference === 'dark'
+      ? saved.themePreference
+      : initialState.themePreference,
   };
 }
 
