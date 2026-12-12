@@ -79,6 +79,19 @@ function SectionTitle({
   );
 }
 
+function CountdownValue({ targetTime, color }: { targetTime: Date | null; color: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useFocusEffect(useCallback(() => {
+    const update = () => setNow(Date.now());
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, []));
+
+  const label = targetTime ? formatCountdown(targetTime.getTime() - now) : '--:--:--';
+  return <Text style={[styles.countdownValue, { color }]}>{label}</Text>;
+}
+
 export default function HomeScreen() {
   const colors = useColors();
   const router = useRouter();
@@ -86,14 +99,21 @@ export default function HomeScreen() {
   const { completedPrayers, togglePrayer, notificationsEnabled, selectedCity, prayerMethod, asrMadhab, prayerOffsets, prayerNotifications, notificationLeadMinutes, timeFormat, hijriOffset } = useSalatak();
 
   const [now, setNow] = useState(() => new Date());
-  useFocusEffect(useCallback(() => {
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []));
-
   const { today, sunset, nextPrayer, locationLabel, coords, loading: locationLoading } = usePrayerTimes(now, selectedCity, prayerMethod, asrMadhab, prayerOffsets);
   usePrayerNotifications(coords, notificationsEnabled, today, prayerMethod, asrMadhab, prayerOffsets, prayerNotifications, notificationLeadMinutes);
+  const nextPrayerAt = nextPrayer?.time.getTime() ?? null;
+  useFocusEffect(useCallback(() => {
+    const refresh = () => setNow(new Date());
+    refresh();
+    const minuteTimer = setInterval(refresh, 60_000);
+    const prayerTimer = nextPrayerAt === null
+      ? undefined
+      : setTimeout(refresh, Math.max(0, nextPrayerAt - Date.now() + 1000));
+    return () => {
+      clearInterval(minuteTimer);
+      if (prayerTimer !== undefined) clearTimeout(prayerTimer);
+    };
+  }, [nextPrayerAt]));
 
   const prayers = PRAYER_ORDER.map((id) => ({
     id,
@@ -105,7 +125,6 @@ export default function HomeScreen() {
   const nextId: PrayerId = nextPrayer?.id ?? 'maghrib';
   const nextMeta = PRAYER_META[nextId];
   const nextTimeLabel = nextPrayer ? formatClock(nextPrayer.time, timeFormat) : '--:--';
-  const countdownLabel = nextPrayer ? formatCountdown(nextPrayer.time.getTime() - now.getTime()) : '--:--:--';
   const sunsetLabel = sunset ? formatClock(sunset, timeFormat) : '--:--';
   const locationText = coords ? (locationLabel ?? 'موقعك الحالي') : 'لم يتم تحديد الموقع';
 
@@ -174,7 +193,7 @@ export default function HomeScreen() {
               <Text style={styles.nextName}>{nextMeta.name} <Text style={styles.nextEnglish}>{nextMeta.english}</Text></Text>
             </View>
             <View style={styles.countdownPill}>
-              <Text style={[styles.countdownValue, { color: colors.deep }]}>{countdownLabel}</Text>
+              <CountdownValue targetTime={nextPrayer?.time ?? null} color={colors.deep} />
               <Text style={[styles.countdownCaption, { color: colors.deepMuted }]}>متبقي</Text>
             </View>
           </View>
