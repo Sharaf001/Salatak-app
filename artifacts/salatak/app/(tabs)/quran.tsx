@@ -317,7 +317,17 @@ const MushafPageView = React.memo(function MushafPageView({
   const lineHeight = Math.round(fontSize * MUSHAF_LINE_HEIGHT_RATIO);
   const pageRotation = scrollX.interpolate({
     inputRange: [(page - 2) * width, (page - 1) * width, page * width],
-    outputRange: ['8deg', '0deg', '-8deg'],
+    outputRange: ['12deg', '0deg', '-12deg'],
+    extrapolate: 'clamp',
+  });
+  const pageScale = scrollX.interpolate({
+    inputRange: [(page - 2) * width, (page - 1) * width, page * width],
+    outputRange: [0.975, 1, 0.975],
+    extrapolate: 'clamp',
+  });
+  const pageOpacity = scrollX.interpolate({
+    inputRange: [(page - 2) * width, (page - 1) * width, page * width],
+    outputRange: [0.84, 1, 0.84],
     extrapolate: 'clamp',
   });
   const segments = useMemo(() => {
@@ -347,7 +357,8 @@ const MushafPageView = React.memo(function MushafPageView({
           marginHorizontal: 12,
           backgroundColor: '#F4F1E5',
           borderWidth: 0,
-          transform: [{ perspective: 1200 }, { rotateY: pageRotation }],
+          opacity: pageOpacity,
+          transform: [{ perspective: 1200 }, { rotateY: pageRotation }, { scale: pageScale }],
         },
       ]}
     >
@@ -426,6 +437,7 @@ export default function QuranScreen() {
   const [currentPage, setCurrentPage] = useState(1);
   const [readerHeight, setReaderHeight] = useState(0);
   const readerListRef = useRef<FlatList<number>>(null);
+  const pendingPageRef = useRef<number | null>(null);
   const readerScrollX = useRef(new Animated.Value(0)).current;
   const { width: windowWidth } = useWindowDimensions();
   const onMushafScroll = useMemo(() => Animated.event(
@@ -497,6 +509,7 @@ export default function QuranScreen() {
     if (!selectedId) return;
     const resumeVerse = selectedId === lastReadSurah ? lastReadVerse : 0;
     if (selectedId !== lastReadSurah) setLastReadSurah(selectedId);
+    pendingPageRef.current = null;
     const surahNumber = Number(selectedId.replace('surah-', ''));
     const firstPage = Object.keys(QURAN_PAGES.pages)
       .map(Number)
@@ -529,6 +542,7 @@ export default function QuranScreen() {
     if (saveVerseTimeoutRef.current) clearTimeout(saveVerseTimeoutRef.current);
     saveVerseTimeoutRef.current = setTimeout(() => {
       const pageNumber = firstPage;
+      if (pendingPageRef.current === pageNumber) pendingPageRef.current = null;
       setCurrentPage(pageNumber);
       const entries = QURAN_PAGES.pages[String(pageNumber)] ?? [];
       const firstEntry = entries[0];
@@ -587,11 +601,16 @@ export default function QuranScreen() {
   const currentPageEntries = QURAN_PAGES.pages[String(currentPage)] ?? [];
   const currentPageSurahNumber = currentPageEntries[0]?.surah;
   const currentPageSurah = surahs.find((item) => Number(item.id.replace('surah-', '')) === currentPageSurahNumber);
-  const navigateToPage = (page: number) => {
-    const target = Math.max(1, Math.min(QURAN_PAGES.pageCount, page));
-    setCurrentPage(target);
+  const navigateToPage = (direction: -1 | 1) => {
+    const currentTarget = pendingPageRef.current ?? currentPage;
+    const target = Math.max(1, Math.min(QURAN_PAGES.pageCount, currentTarget + direction));
+    if (target === currentTarget) return;
+    pendingPageRef.current = target;
     readerListRef.current?.scrollToIndex({ index: target - 1, animated: true });
   };
+  const onMushafScrollBeginDrag = useCallback(() => {
+    pendingPageRef.current = null;
+  }, []);
   const openVerseActions = useCallback((surahNumber: number, ayahNumber: number, verse: string) => {
     const key = `quran-verse-${surahNumber}:${ayahNumber}`;
     const surahName = surahsRef.current.find((item) => Number(item.id.replace('surah-', '')) === surahNumber)?.name ?? '';
@@ -654,9 +673,9 @@ export default function QuranScreen() {
                 <Text style={[styles.readerMeta, { color: colors.deepMuted }]}>صفحة {toArabicDigits(currentPage)} · {currentPageSurah?.english ?? selected.english}</Text>
               </View>
               <View style={styles.readerActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel="الصفحة السابقة" disabled={currentPage <= 1} onPress={() => navigateToPage(currentPage - 1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-right" size={17} color={currentPage <= 1 ? colors.deepMuted : colors.gold} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="الصفحة السابقة" disabled={currentPage <= 1} onPress={() => navigateToPage(-1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-right" size={17} color={currentPage <= 1 ? colors.deepMuted : colors.gold} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={audioStatus.playing ? 'إيقاف تلاوة الصفحة' : audioLoading ? 'جارٍ تحميل التلاوة' : 'تشغيل تلاوة الصفحة'} onPress={() => { if (audioStatus.playing) audioPlaylist.pause(); else void playRecitation(); }} hitSlop={8}><Feather name={audioStatus.playing ? 'pause' : audioLoading ? 'loader' : 'volume-2'} size={19} color={colors.gold} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="الصفحة التالية" disabled={currentPage >= QURAN_PAGES.pageCount} onPress={() => navigateToPage(currentPage + 1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-left" size={17} color={currentPage >= QURAN_PAGES.pageCount ? colors.deepMuted : colors.gold} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="الصفحة التالية" disabled={currentPage >= QURAN_PAGES.pageCount} onPress={() => navigateToPage(1)} hitSlop={8} style={styles.pageNavButton}><Feather name="chevron-left" size={17} color={currentPage >= QURAN_PAGES.pageCount ? colors.deepMuted : colors.gold} /></Pressable>
               </View>
             </View>
           </View>
@@ -672,6 +691,7 @@ export default function QuranScreen() {
             snapToInterval={windowWidth}
             decelerationRate="normal"
             onScroll={onMushafScroll}
+            onScrollBeginDrag={onMushafScrollBeginDrag}
             scrollEventThrottle={16}
             initialScrollIndex={0}
             getItemLayout={getMushafItemLayout}

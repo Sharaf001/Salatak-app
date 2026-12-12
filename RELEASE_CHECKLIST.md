@@ -5,12 +5,16 @@
 - [x] Typecheck
 - [x] Tests
 - [x] `expo-doctor`
-- [x] `expo install --check`
+- [ ] `expo install --check`
 - [ ] Preview EAS build succeeds
 - [ ] Every content/image/audio row in `CONTENT_LOG.md` has a named reviewer,
   ISO-8601 review date, and `Approved` status
 - [ ] Preview-channel EAS Update deployed and smoke-tested before production
 - [ ] Store screenshots and Arabic/English descriptions prepared
+- [ ] Public HTTPS privacy-policy page is hosted independently of this
+  repository and reachable without sign-in
+- [ ] The same privacy-policy URL is entered in both store consoles and linked
+  from an easily accessible place inside the app
 - [ ] Store listing includes privacy labels, age rating, screenshots, and
   Arabic/English descriptions
 - [ ] Record the release bundle size and compare it with the baseline in

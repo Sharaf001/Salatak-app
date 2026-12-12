@@ -73,7 +73,6 @@
       "reactCompiler": true
     },
     "extra": {
-      "privacyPolicyUrl": "https://sharaf001.github.io/Salatak-app/privacy.html",
       "supportEmail": "salatak005@gmail.com",
       "router": {
         "asyncRoutes": {

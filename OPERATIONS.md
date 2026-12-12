@@ -11,8 +11,9 @@
 - Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` in the EAS build
   environment so Sentry can upload source maps and produce readable stack
   traces. Keep the auth token secret.
-- Set `EXPO_PUBLIC_EAS_PROJECT_ID` in the EAS build/update environment. This
-  enables the Expo Updates URL without committing project metadata.
+- The Expo Updates URL falls back to the EAS project ID in
+  `artifacts/salatak/app.json`. Set `EXPO_PUBLIC_EAS_PROJECT_ID` only when a
+  build needs to override that project ID.
 - Set the GitHub `EXPO_TOKEN` secret to enable the preview-build job.
 - Set the GitHub `API_HEALTH_URL` secret to enable the scheduled uptime check.
 
