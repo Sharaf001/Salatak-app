@@ -38,6 +38,9 @@ device matrix must be repeated for each release, including dark mode.
 
 On real devices, verify:
 
+- [ ] Confirm Mushaf page numbers and previous/next arrows remain sequential
+  and correct on both Arabic- and English-language phones, including rapid
+  backward navigation.
 - [ ] Prayer notifications arrive at the scheduled time in an installed
   development or preview build. Android Expo Go does not include the native
   notifications module, so its “not available” message is expected.
