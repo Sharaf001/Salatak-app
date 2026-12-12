@@ -33,12 +33,16 @@ Sentry.init({
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
-  const { isReady } = useSalatak();
+  const { isReady, appLanguage } = useSalatak();
   if (!isReady) return null;
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-    </Stack>
+    <GestureHandlerRootView style={{ flex: 1, direction: appLanguage === 'ar' ? 'rtl' : 'ltr' }}>
+      <KeyboardProvider>
+        <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -64,11 +68,7 @@ function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <SalatakProvider>
-            <GestureHandlerRootView style={{ flex: 1, direction: I18nManager.isRTL ? 'rtl' : 'ltr' }}>
-              <KeyboardProvider>
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <RootLayoutNav />
           </SalatakProvider>
         </QueryClientProvider>
       </ErrorBoundary>

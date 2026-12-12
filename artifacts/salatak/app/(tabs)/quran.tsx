@@ -12,7 +12,6 @@ import {
   Alert,
   Share,
   Animated,
-  I18nManager,
   Platform,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -451,7 +450,7 @@ const MushafPageView = React.memo(function MushafPageView({
 export default function QuranScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { toggleBookmark, isBookmarked, lastReadSurah, lastReadVerse, setLastReadSurah, setLastReadVerse, quranTextSize } = useSalatak();
+  const { appLanguage, toggleBookmark, isBookmarked, lastReadSurah, lastReadVerse, setLastReadSurah, setLastReadVerse, quranTextSize } = useSalatak();
   const { surah: requestedSurah, ayah: requestedAyah } = useLocalSearchParams<{ surah?: string; ayah?: string }>();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -716,7 +715,7 @@ export default function QuranScreen() {
             onLayout={onReaderLayout}
             data={MUSHAF_PAGE_NUMBERS}
             horizontal
-            inverted={!I18nManager.isRTL}
+            inverted={appLanguage !== 'ar'}
             pagingEnabled
             disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
